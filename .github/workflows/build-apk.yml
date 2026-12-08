@@ -29,19 +29,71 @@ jobs:
           npm install
           npm run build
 
-      - name: Prepare Safe App Icon & Splash
-        run: |
-          if [ -f "assets/img/logo.png" ]; then
-            mkdir -p resources
-            node -e "const sharp = require('sharp'); (async () => { const fg = await sharp('assets/img/logo.png').resize(620, 620, { fit: 'inside' }).png().toBuffer(); await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#09090b' } }).composite([{ input: fg, gravity: 'center' }]).png().toFile('resources/icon.png'); await sharp('assets/img/logo.png').resize(1024, 1024, { fit: 'contain', background: '#09090b' }).png().toFile('resources/splash.png'); })();"
-          fi
-
-      - name: Setup Capacitor Android & Generate Icons
+      - name: Setup Capacitor Android
         run: |
           npx cap add android
           npx cap sync android
-          if [ -f "resources/icon.png" ]; then
-            npx capacitor-assets generate --android --iconBackgroundColor '#09090b' --splashBackgroundColor '#09090b'
+
+      - name: Force Custom Android App Icon
+        run: |
+          if [ -f "assets/img/logo.png" ]; then
+            node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const sharp = require("sharp");
+
+            (async () => {
+              const resDir = path.join("android", "app", "src", "main", "res");
+              const sizes = {
+                "mipmap-mdpi": 48,
+                "mipmap-hdpi": 72,
+                "mipmap-xhdpi": 96,
+                "mipmap-xxhdpi": 144,
+                "mipmap-xxxhdpi": 192
+              };
+
+              const fgBuf = await sharp("assets/img/logo.png")
+                .resize(620, 620, { fit: "inside" })
+                .png()
+                .toBuffer();
+
+              const safeMaster = await sharp({
+                create: { width: 1024, height: 1024, channels: 4, background: "#09090b" }
+              })
+                .composite([{ input: fgBuf, gravity: "center" }])
+                .png()
+                .toBuffer();
+
+              for (const [folder, px] of Object.entries(sizes)) {
+                const targetDir = path.join(resDir, folder);
+                fs.mkdirSync(targetDir, { recursive: true });
+                await sharp(safeMaster).resize(px, px).png().toFile(path.join(targetDir, "ic_launcher.png"));
+                await sharp(safeMaster).resize(px, px).png().toFile(path.join(targetDir, "ic_launcher_round.png"));
+                await sharp(safeMaster).resize(px, px).png().toFile(path.join(targetDir, "ic_launcher_foreground.png"));
+              }
+
+              const anydpiDir = path.join(resDir, "mipmap-anydpi-v26");
+              fs.mkdirSync(anydpiDir, { recursive: true });
+              const adaptiveXml = `<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+`;
+              fs.writeFileSync(path.join(anydpiDir, "ic_launcher.xml"), adaptiveXml);
+              fs.writeFileSync(path.join(anydpiDir, "ic_launcher_round.xml"), adaptiveXml);
+
+              const valuesDir = path.join(resDir, "values");
+              fs.mkdirSync(valuesDir, { recursive: true });
+              const bgXmlPath = path.join(valuesDir, "ic_launcher_background.xml");
+              const bgXml = `<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_launcher_background">#09090b</color>
+</resources>
+`;
+              fs.writeFileSync(bgXmlPath, bgXml);
+            })();
+            '
           fi
 
       - name: Inject Native Geocoder Plugin
