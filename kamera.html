@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Kamera & Form Visit - LANTAKLAH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/exif-js"></script>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin=""/>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Open+Sans:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Inter"', '"Plus Jakarta Sans"', 'sans-serif'] } } } }</script>
+    <style>
+        .fa-camera::before { content: "📷"; font-family: sans-serif; }
+        .fa-image::before { content: "🖼️"; font-family: sans-serif; }
+        .fa-sliders::before { content: "⚙️"; font-family: sans-serif; }
+        .fa-location-dot::before { content: "📍"; font-family: sans-serif; }
+        .fa-location-crosshairs::before { content: "🎯"; font-family: sans-serif; }
+        .fa-arrow-up-right-from-square::before { content: "↗"; font-family: sans-serif; }
+        .fa-stamp::before { content: "🏷️"; font-family: sans-serif; }
+        .fa-pen-nib::before { content: "✍️"; font-family: sans-serif; }
+        .fa-copy::before { content: "📋"; font-family: sans-serif; }
+        .fa-whatsapp::before { content: "💬"; font-family: sans-serif; }
+        .fa-download::before { content: "💾"; font-family: sans-serif; }
+        .fa-clipboard::before { content: "📄"; font-family: sans-serif; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased bg-white text-zinc-950">
+
+    <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-2 pb-8 divide-y divide-zinc-200/80">
+
+        <!-- BAGIAN 1: FOTO & GEOTAGGING GPS (FULL RATA TENGAH) -->
+        <section class="py-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-zinc-950 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-camera"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-bold text-sm text-zinc-950 leading-tight truncate">Foto & Geotagging GPS</h2>
+                        <p class="text-[11px] text-zinc-500 truncate">Bukti kunjungan lapangan</p>
+                    </div>
+                </div>
+                <label class="flex items-center gap-1.5 cursor-pointer select-none px-3 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-semibold transition shrink-0">
+                    <input type="checkbox" id="chkIncludePhoto" checked onchange="onIncludePhotoToggle()" class="w-3.5 h-3.5 rounded accent-zinc-950">
+                    <span>Sertakan</span>
+                </label>
+            </div>
+
+            <!-- Banner Info jika sedang memakai Lokasi/Timestamp dari Rekap -->
+            <div id="rekapPresetBanner" class="hidden bg-zinc-950 text-white rounded-2xl p-3 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-xs font-bold truncate" id="rekapPresetTitle">Menggunakan Lokasi dari Rekap</p>
+                    <p class="text-[11px] text-zinc-400 truncate" id="rekapPresetSub">Pilih foto dari galeri untuk menempelkan geotagging ini</p>
+                </div>
+                <button type="button" onclick="clearRekapGeoPreset()" class="px-2.5 py-1 rounded-full bg-zinc-800 hover:bg-zinc-700 text-[11px] font-bold shrink-0">
+                    Reset
+                </button>
+            </div>
+
+            <div id="photoSectionBody" class="space-y-3">
+                <!-- Tombol Pil -->
+                <div class="flex items-center gap-2">
+                    <label class="flex-1 cursor-pointer flex items-center justify-center gap-2 py-2.5 px-4 rounded-full bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white font-bold text-xs transition">
+                        <i class="fa-regular fa-image text-sm"></i>
+                        <span>Pilih dari Galeri</span>
+                        <input type="file" accept="image/*" onchange="handlePhotoUpload(event)" class="hidden">
+                    </label>
+                    <label class="shrink-0 cursor-pointer flex items-center justify-center gap-1.5 py-2.5 px-3.5 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-bold text-xs transition" title="Buka Kamera">
+                        <i class="fa-solid fa-camera text-xs"></i>
+                        <span>Kamera</span>
+                        <input type="file" accept="image/*" capture="environment" onchange="handlePhotoUpload(event)" class="hidden">
+                    </label>
+                    <a href="pengaturan.html" class="shrink-0 w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 flex items-center justify-center transition" title="Setting Timestamp">
+                        <i class="fa-solid fa-sliders text-xs"></i>
+                    </a>
+                </div>
+
+                <!-- Preview Media -->
+                <div class="relative w-full bg-zinc-950 rounded-2xl overflow-hidden border border-zinc-200 flex items-center justify-center min-h-[200px]">
+                    <div id="canvasPlaceholder" class="text-center p-6 text-zinc-400">
+                        <i class="fa-regular fa-image text-2xl mb-2 text-zinc-500"></i>
+                        <p class="text-xs font-semibold text-zinc-300">Belum ada foto dilampirkan</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5">Ketuk Pilih dari Galeri atau Kamera</p>
+                    </div>
+                    <canvas id="stampCanvas" class="hidden w-full h-auto block"></canvas>
+                </div>
+
+                <!-- Peta & Pin GPS (Tanpa Kolom Pencarian) -->
+                <div class="pt-1 space-y-2">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold text-zinc-800">
+                            <i class="fa-solid fa-location-dot text-zinc-950 mr-1"></i> Lokasi Pin GPS
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <button type="button" onclick="requestDeviceGps(false)" class="px-2.5 py-1 rounded-full bg-zinc-950 text-white text-[11px] font-semibold flex items-center gap-1">
+                                <i class="fa-solid fa-location-crosshairs text-[10px]"></i>
+                                <span>GPS Saya</span>
+                            </button>
+                            <button type="button" onclick="copyCurrentCoords()" class="px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-[11px] font-semibold">
+                                Salin Titik
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl overflow-hidden border border-zinc-200 relative isolate z-10">
+                        <div class="absolute top-2.5 right-2.5 z-20 bg-white/95 backdrop-blur-xs p-0.5 rounded-full shadow-sm border border-zinc-200 flex items-center gap-0.5">
+                            <button type="button" id="btnLayerGStreet" onclick="switchMapLayer('gstreet')" class="px-2.5 py-1 rounded-full text-[10px] font-bold bg-zinc-950 text-white transition">Street</button>
+                            <button type="button" id="btnLayerGHybrid" onclick="switchMapLayer('ghybrid')" class="px-2.5 py-1 rounded-full text-[10px] font-bold text-zinc-600 hover:text-zinc-950 transition">Hybrid</button>
+                            <button type="button" id="btnLayerOsm" onclick="switchMapLayer('osm')" class="px-2.5 py-1 rounded-full text-[10px] font-bold text-zinc-600 hover:text-zinc-950 transition">OSM</button>
+                        </div>
+                        <div id="interactiveMap" class="relative z-10"></div>
+                        <div class="absolute bottom-2.5 left-2.5 z-20 bg-zinc-950/90 text-white px-2.5 py-1 rounded-full text-[10px] font-mono font-semibold flex items-center gap-1.5 pointer-events-none">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+                            <span id="coordTextBadge">-2.976074, 104.775431</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between text-[11px] text-zinc-500">
+                        <span id="gpsStatusLabel" class="truncate pr-2">Geser pin atau ketuk peta</span>
+                        <a id="googleMapsExternalBtn" href="https://www.google.com/maps?q=-2.976074,104.775431" target="_blank" rel="noopener"
+                            class="font-bold text-zinc-900 hover:underline shrink-0">
+                            Buka Google Maps <i class="fa-solid fa-arrow-up-right-from-square text-[9px] ml-0.5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: DETAIL TEKS STEMPEL (FULL) -->
+        <section class="py-4 space-y-2.5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-stamp"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-sm text-zinc-950 leading-tight">Detail Teks Stempel</h3>
+                        <p class="text-[11px] text-zinc-500">Centang baris yang ditampilkan di foto</p>
+                    </div>
+                </div>
+                <label class="flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-zinc-800 shrink-0">
+                    <input type="checkbox" id="chkLiveClock" checked onchange="onLiveClockToggle()" class="w-3.5 h-3.5 rounded accent-zinc-950">
+                    <span>Live Jam</span>
+                </label>
+            </div>
+
+            <div class="space-y-1">
+                <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                    <input type="checkbox" id="chkDateTime" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Waktu</span>
+                    <input type="text" id="valDateTime" oninput="onManualDateTimeEdit()" class="w-full bg-transparent text-xs font-semibold text-zinc-900 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                    <input type="checkbox" id="chkJalan" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Jalan</span>
+                    <input type="text" id="valJalan" oninput="renderStampedCanvas()" placeholder="Otomatis dari peta..." class="w-full bg-transparent text-xs font-semibold text-zinc-900 placeholder-zinc-300 focus:outline-none">
+                </div>
+
+                <div class="space-y-1">
+                    <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                        <input type="checkbox" id="chkKelurahan" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                        <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Kelurahan</span>
+                        <input type="text" id="valKelurahan" autocomplete="off" onchange="onKelurahanStandardChange()" oninput="onKelurahanStandardChange()" placeholder="Otomatis dari peta..." class="w-full bg-transparent text-xs font-semibold text-zinc-900 placeholder-zinc-300 focus:outline-none">
+                    </div>
+                    <p id="kelurahanWarningNote" class="hidden text-[11px] font-medium text-amber-700 bg-amber-50 rounded-lg px-2.5 py-1"></p>
+                </div>
+
+                <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                    <input type="checkbox" id="chkKecamatan" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Kecamatan</span>
+                    <input type="text" id="valKecamatan" value="Kecamatan Ilir Barat I" onblur="normalizeWilayahInputs()" oninput="renderStampedCanvas()" class="w-full bg-transparent text-xs font-semibold text-zinc-900 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                    <input type="checkbox" id="chkKota" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Kota/Kab</span>
+                    <input type="text" id="valKota" value="Kota Palembang" onblur="normalizeWilayahInputs()" oninput="renderStampedCanvas()" class="w-full bg-transparent text-xs font-semibold text-zinc-900 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 py-1.5 border-b border-zinc-100">
+                    <input type="checkbox" id="chkProvinsi" checked onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Provinsi</span>
+                    <input type="text" id="valProvinsi" value="Sumatera Selatan" oninput="renderStampedCanvas()" class="w-full bg-transparent text-xs font-semibold text-zinc-900 focus:outline-none">
+                </div>
+
+                <div class="flex items-center gap-2 py-1.5">
+                    <input type="checkbox" id="chkCoords" onchange="renderStampedCanvas()" class="w-4 h-4 rounded accent-zinc-950 shrink-0">
+                    <span class="text-xs font-medium text-zinc-400 w-20 shrink-0">Koordinat</span>
+                    <input type="text" id="valCoords" oninput="renderStampedCanvas()" class="w-full bg-transparent text-xs font-mono font-semibold text-zinc-900 focus:outline-none">
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: FORM LAPORAN KUNJUNGAN & KIRIM WA (FULL) -->
+        <section class="py-4 space-y-3.5">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-8 h-8 rounded-full bg-zinc-950 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-pen-nib"></i>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-sm text-zinc-950 leading-tight">Laporan Kunjungan</h2>
+                        <p class="text-[11px] text-zinc-500">Tulis analisa kasus & kirim ke WhatsApp</p>
+                    </div>
+                </div>
+                <button type="button" onclick="resetFormOnly()" class="text-xs font-semibold text-zinc-500 hover:text-zinc-950">Reset</button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label for="inputKunjunganKe" class="block text-[11px] font-semibold text-zinc-500 mb-1">Kunjungan Ke-</label>
+                    <div class="flex items-center bg-zinc-100 rounded-xl p-0.5">
+                        <button type="button" onclick="adjustVisitCount(-1)" class="w-9 h-9 rounded-lg hover:bg-white font-bold text-zinc-800 transition">-</button>
+                        <input type="number" id="inputKunjunganKe" value="1" min="1" oninput="updateWaPreview()" class="w-full h-9 text-center bg-transparent text-sm font-extrabold text-zinc-950 focus:outline-none">
+                        <button type="button" onclick="adjustVisitCount(1)" class="w-9 h-9 rounded-lg hover:bg-white font-bold text-zinc-800 transition">+</button>
+                    </div>
+                </div>
+                <div>
+                    <label for="inputOvd" class="block text-[11px] font-semibold text-zinc-500 mb-1">OVD (Real-Time)</label>
+                    <input type="text" id="inputOvd" oninput="updateWaPreview()" placeholder="32 Hari" class="w-full h-10 bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 text-sm font-extrabold text-rose-600 focus:outline-none focus:bg-white focus:border-zinc-950">
+                </div>
+            </div>
+
+            <div>
+                <label for="inputNama" class="block text-[11px] font-semibold text-zinc-500 mb-1">Nama Konsumen</label>
+                <input type="text" id="inputNama" oninput="updateWaPreview()" placeholder="NAMA KONSUMEN" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-sm font-bold text-zinc-950 uppercase focus:outline-none focus:bg-white focus:border-zinc-950">
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                    <label for="inputAngKe" class="block text-[11px] font-semibold text-zinc-500 mb-1">Angsuran Ke</label>
+                    <input type="text" id="inputAngKe" oninput="updateWaPreview()" placeholder="4 / 36 Bln" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-950">
+                </div>
+                <div>
+                    <label for="inputSaldo" class="block text-[11px] font-semibold text-zinc-500 mb-1">Saldo (Juta)</label>
+                    <input type="text" id="inputSaldo" oninput="updateWaPreview()" placeholder="100JT" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 py-2 text-sm font-semibold text-zinc-900 focus:outline-none focus:bg-white focus:border-zinc-950">
+                </div>
+            </div>
+
+            <!-- Pilihan Lengkap: Iya/Tidak & Ada/Tidak Ada -->
+            <div class="space-y-2.5">
+                <div class="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200/80 rounded-2xl px-3.5 py-2">
+                    <span class="text-xs font-bold text-zinc-800">Prospek MGU</span>
+                    <div class="grid grid-cols-2 gap-1 bg-zinc-200/70 p-0.5 rounded-xl w-44 shrink-0" id="groupProspek">
+                        <button type="button" onclick="setToggle('prospek', 'Iya')" data-val="Iya" class="toggle-btn py-1.5 rounded-lg text-xs font-bold text-zinc-600">Iya</button>
+                        <button type="button" onclick="setToggle('prospek', 'Tidak')" data-val="Tidak" class="toggle-btn py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-white shadow-2xs">Tidak</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200/80 rounded-2xl px-3.5 py-2">
+                    <span class="text-xs font-bold text-zinc-800">Customer</span>
+                    <div class="grid grid-cols-2 gap-1 bg-zinc-200/70 p-0.5 rounded-xl w-44 shrink-0" id="groupCustomer">
+                        <button type="button" onclick="setToggle('customer', 'Ada')" data-val="Ada" class="toggle-btn py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-white shadow-2xs">Ada</button>
+                        <button type="button" onclick="setToggle('customer', 'Tidak Ada')" data-val="Tidak Ada" class="toggle-btn py-1.5 rounded-lg text-xs font-bold text-zinc-600">Tidak Ada</button>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-3 bg-zinc-50 border border-zinc-200/80 rounded-2xl px-3.5 py-2">
+                    <span class="text-xs font-bold text-zinc-800">Unit</span>
+                    <div class="grid grid-cols-2 gap-1 bg-zinc-200/70 p-0.5 rounded-xl w-44 shrink-0" id="groupUnit">
+                        <button type="button" onclick="setToggle('unit', 'Ada')" data-val="Ada" class="toggle-btn py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-white shadow-2xs">Ada</button>
+                        <button type="button" onclick="setToggle('unit', 'Tidak Ada')" data-val="Tidak Ada" class="toggle-btn py-1.5 rounded-lg text-xs font-bold text-zinc-600">Tidak Ada</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rincian Kendaraan -->
+            <div class="space-y-2 pt-1">
+                <div class="flex items-center justify-between">
+                    <span class="text-xs font-bold text-zinc-800">Rincian Kendaraan</span>
+                    <label class="flex items-center gap-1.5 cursor-pointer select-none text-xs font-semibold text-zinc-700">
+                        <input type="checkbox" id="chkIncludeVehicle" checked onchange="onIncludeVehicleToggle()" class="w-3.5 h-3.5 rounded accent-zinc-950">
+                        <span>Sertakan di WA</span>
+                    </label>
+                </div>
+                <div id="vehicleInputsGrid" class="grid grid-cols-12 gap-2">
+                    <div class="col-span-12 sm:col-span-6">
+                        <input type="text" id="inputUnitMerkType" oninput="updateWaPreview()" placeholder="Merk / Type / Model" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 py-2 text-xs font-bold text-zinc-900 uppercase focus:outline-none focus:bg-white focus:border-zinc-950">
+                    </div>
+                    <div class="col-span-6 sm:col-span-3">
+                        <input type="text" id="inputUnitTahun" oninput="updateWaPreview()" placeholder="Tahun" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 py-2 text-xs font-bold text-zinc-900 uppercase focus:outline-none focus:bg-white focus:border-zinc-950">
+                    </div>
+                    <div class="col-span-6 sm:col-span-3">
+                        <input type="text" id="inputUnitWarna" oninput="updateWaPreview()" placeholder="Warna" class="w-full bg-zinc-100/80 border border-zinc-200 rounded-xl px-3 py-2 text-xs font-bold text-zinc-900 uppercase focus:outline-none focus:bg-white focus:border-zinc-950">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Kolom Ketik Ansus -->
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <label for="inputAnsus" class="text-xs font-bold text-zinc-900">Ansus (Analisa Kasus)</label>
+                    <button type="button" onclick="document.getElementById('inputAnsus').value=''; updateWaPreview();" class="text-xs font-semibold text-zinc-400 hover:text-rose-600">Hapus</button>
+                </div>
+                <div id="dynamicAnsusChips" class="flex flex-wrap gap-1.5"></div>
+                <textarea id="inputAnsus" rows="4" oninput="updateWaPreview()"
+                    placeholder="Tulis laporan kunjungan Anda..."
+                    class="w-full resize-none bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 text-base leading-relaxed font-normal text-zinc-950 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-950"></textarea>
+            </div>
+
+            <!-- Preview Pesan WA -->
+            <div class="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-3.5 space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-zinc-500 uppercase tracking-wider">Preview Laporan WA</span>
+                    <button type="button" onclick="copyWaTextOnly()" class="text-xs font-bold text-zinc-900 hover:underline">
+                        <i class="fa-regular fa-copy mr-1"></i>Salin
+                    </button>
+                </div>
+                <div id="waPreviewBox" class="text-xs font-mono text-zinc-800 whitespace-pre-wrap leading-relaxed"></div>
+            </div>
+
+            <label class="flex items-center gap-2.5 cursor-pointer select-none text-xs text-zinc-600">
+                <input type="checkbox" id="chkAutoCopy" checked class="w-4 h-4 rounded accent-zinc-950">
+                <span>Otomatis salin teks laporan saat menekan tombol Bagikan</span>
+            </label>
+
+            <!-- Tombol Kirim -->
+            <div class="space-y-2 pt-1">
+                <button type="button" onclick="shareToWhatsAppBusiness()"
+                    class="w-full py-3.5 px-5 rounded-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                    <i class="fa-brands fa-whatsapp text-lg"></i>
+                    <span id="mainShareBtnText">Posting ke WhatsApp</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="downloadPhotoOnly()" class="py-2.5 px-4 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-solid fa-download text-xs"></i>
+                        <span>Simpan Foto</span>
+                    </button>
+                    <button type="button" onclick="copyWaTextOnly()" class="py-2.5 px-4 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                        <i class="fa-regular fa-clipboard text-xs"></i>
+                        <span>Salin Teks</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script src="assets/js/core.js"></script>
+    <script>
+        const REKAP_GEO_PRESET_KEY = 'gercep_lur_rekap_geo_preset';
+        const KNOWN_PALEMBANG_KECAMATAN = Array.from(new Set(Object.values(PALEMBANG_KELURAHAN_TO_KECAMATAN)));
+
+        let uploadedImage = null;
+        let liveClockInterval = null;
+        let isLiveClockActive = true;
+        let stampStyle = getStampStyle();
+        let hasRekapPreset = false;
+
+        let leafletMap = null;
+        let leafletMarker = null;
+        let mapTileLayers = {};
+        let currentLatLng = { lat: -2.976074, lng: 104.775431 };
+        let formState = { prospek: 'Tidak', customer: 'Ada', unit: 'Ada' };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderHeaderAndNav('kamera');
+            initDailyVisitCounter();
+            prefillFromSelectedCustomer();
+            startLiveClock();
+            initLeafletMap();
+            renderDynamicAnsusChips();
+            updateWaPreview();
+            onIncludePhotoToggle();
+
+            if (!applyRekapGeoPresetIfAvailable()) {
+                requestDeviceGps(true);
+            }
+        });
+
+        function stripAreaWords(str) {
+            return String(str || '')
+                .replace(/\b(kecamatan|kec\.?|kabupaten|kab\.?|kota|kelurahan|kel\.?|provinsi|prov\.?)\b/gi, ' ')
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function matchKnownKecamatan(candidate) {
+            const cleaned = stripAreaWords(candidate).toLowerCase();
+            if (!cleaned) return '';
+            const exact = KNOWN_PALEMBANG_KECAMATAN.find(k => k.toLowerCase() === cleaned);
+            if (exact) return exact;
+            return KNOWN_PALEMBANG_KECAMATAN.find(k => cleaned.includes(k.toLowerCase()) || k.toLowerCase().includes(cleaned)) || '';
+        }
+
+        function smartResolveWilayah(rawKel, rawKec, rawKota, rawProv) {
+            let kelClean = stripAreaWords(rawKel);
+            let kecClean = stripAreaWords(rawKec);
+            let kotaClean = stripAreaWords(rawKota);
+            let provClean = String(rawProv || '').trim() || 'Sumatera Selatan';
+
+            const kelAsKec = matchKnownKecamatan(kelClean);
+            const isExactKel = kelClean && Object.keys(PALEMBANG_KELURAHAN_TO_KECAMATAN).some(k => k.toLowerCase() === kelClean.toLowerCase());
+            if (kelAsKec && !isExactKel) {
+                if (!kecClean || kecClean.toLowerCase() === 'palembang') kecClean = kelAsKec;
+                kelClean = '';
+            }
+
+            const kecFromKota = matchKnownKecamatan(kotaClean);
+            if (kotaClean.toLowerCase() !== 'palembang' && kecFromKota) {
+                if (!kecClean || kecClean.toLowerCase() === 'palembang') {
+                    kecClean = kecFromKota;
+                }
+                kotaClean = 'Palembang';
+            }
+
+            if (kecClean.toLowerCase() === 'palembang') {
+                kotaClean = 'Palembang';
+                kecClean = '';
+            }
+
+            if (kelClean) {
+                const matchedKelKey = Object.keys(PALEMBANG_KELURAHAN_TO_KECAMATAN)
+                    .find(k => k.toLowerCase() === kelClean.toLowerCase());
+                if (matchedKelKey) {
+                    kelClean = matchedKelKey;
+                    kecClean = PALEMBANG_KELURAHAN_TO_KECAMATAN[matchedKelKey];
+                    kotaClean = 'Palembang';
+                    provClean = 'Sumatera Selatan';
+                }
+            }
+
+            const matchedKec = matchKnownKecamatan(kecClean);
+            if (matchedKec) {
+                kecClean = matchedKec;
+                if (!kotaClean || kotaClean.toLowerCase() === matchedKec.toLowerCase()) {
+                    kotaClean = 'Palembang';
+                }
+            }
+
+            const finalKec = kecClean ? 'Kecamatan ' + kecClean : '';
+            const finalKota = kotaClean
+                ? ((/^kab/i.test(String(rawKota || '').trim()) && kotaClean.toLowerCase() !== 'palembang')
+                    ? 'Kabupaten ' + kotaClean
+                    : 'Kota ' + kotaClean)
+                : '';
+
+            return {
+                kelurahan: kelClean,
+                kecamatan: finalKec,
+                kota: finalKota,
+                provinsi: provClean
+            };
+        }
+
+        function cleanAdminPrefix(val, type) {
+            const resolved = smartResolveWilayah(
+                '',
+                type === 'kec' ? val : '',
+                type === 'kota' ? val : '',
+                ''
+            );
+            return type === 'kec' ? resolved.kecamatan : resolved.kota;
+        }
+
+        function applyRekapGeoPresetIfAvailable() {
+            try {
+                const raw = localStorage.getItem(REKAP_GEO_PRESET_KEY);
+                if (!raw) return false;
+                const preset = JSON.parse(raw);
+                if (!preset) return false;
+
+                hasRekapPreset = true;
+                document.getElementById('rekapPresetBanner').classList.remove('hidden');
+                document.getElementById('rekapPresetTitle').textContent = 'Lokasi Rekap: ' + (preset.nama || 'Kunjungan');
+                document.getElementById('rekapPresetSub').textContent = [preset.jalan, preset.kelurahan, preset.dateTime].filter(Boolean).join(' • ') || 'Pilih foto dari galeri';
+
+                if (preset.dateTime) {
+                    isLiveClockActive = false;
+                    document.getElementById('chkLiveClock').checked = false;
+                    clearInterval(liveClockInterval);
+                    document.getElementById('valDateTime').value = preset.dateTime;
+                }
+                if (preset.jalan !== undefined) document.getElementById('valJalan').value = preset.jalan;
+                const resolved = smartResolveWilayah(preset.kelurahan, preset.kecamatan, preset.kota, preset.provinsi);
+                if (resolved.kelurahan) document.getElementById('valKelurahan').value = resolved.kelurahan;
+                if (resolved.kecamatan) document.getElementById('valKecamatan').value = resolved.kecamatan;
+                if (resolved.kota) document.getElementById('valKota').value = resolved.kota;
+                if (resolved.provinsi) document.getElementById('valProvinsi').value = resolved.provinsi;
+
+                if (typeof preset.lat === 'number' && typeof preset.lng === 'number' && !isNaN(preset.lat) && !isNaN(preset.lng)) {
+                    currentLatLng = { lat: preset.lat, lng: preset.lng };
+                    if (leafletMap) leafletMap.setView([preset.lat, preset.lng], 17);
+                    if (leafletMarker) leafletMarker.setLatLng([preset.lat, preset.lng]);
+                    updateCoordinateDisplays(preset.lat, preset.lng);
+                    document.getElementById('gpsStatusLabel').textContent = 'Google Play GPS: ' + ([preset.jalan, resolved.kelurahan, resolved.kecamatan].filter(Boolean).join(', ') || (preset.lat.toFixed(6) + ', ' + preset.lng.toFixed(6)));
+                }
+
+                showToast('Lokasi & stempel Rekap diterapkan! Silakan pilih foto.');
+                return true;
+            } catch (e) {
+                return false;
+            }
+        }
+
+        function clearRekapGeoPreset() {
+            hasRekapPreset = false;
+            localStorage.removeItem(REKAP_GEO_PRESET_KEY);
+            document.getElementById('rekapPresetBanner').classList.add('hidden');
+            isLiveClockActive = true;
+            document.getElementById('chkLiveClock').checked = true;
+            startLiveClock();
+            requestDeviceGps(false);
+        }
+
+        function prefillFromSelectedCustomer() {
+            try {
+                const cust = JSON.parse(localStorage.getItem(SELECTED_CUST_KEY) || 'null');
+                if (!cust) return;
+                const ovd = calculateRealtimeOvd(cust.Tgl_Due, cust.Over);
+                document.getElementById('inputNama').value = (cust.Nama_Cust || '').toUpperCase();
+                document.getElementById('inputOvd').value = ovd + ' Hari';
+                document.getElementById('inputAngKe').value = (cust.Ang_Ke && cust.Jml_Ang) ? cust.Ang_Ke + ' / ' + cust.Jml_Ang + ' Bln' : (cust.Ang_Ke || '');
+                document.getElementById('inputSaldo').value = formatSaldoRoundedJuta(cust.Saldo);
+                document.getElementById('inputUnitMerkType').value = [cust.Merk, cust.TYPE, cust.MODEL].filter(Boolean).join(' ').toUpperCase();
+                document.getElementById('inputUnitTahun').value = String(cust.Thn_Mobil || '').toUpperCase();
+                document.getElementById('inputUnitWarna').value = String(cust.Warna || '').toUpperCase();
+            } catch (e) {}
+        }
+
+        function normalizeWilayahInputs() {
+            const resolved = smartResolveWilayah(
+                document.getElementById('valKelurahan').value,
+                document.getElementById('valKecamatan').value,
+                document.getElementById('valKota').value,
+                document.getElementById('valProvinsi').value
+            );
+            if (resolved.kelurahan) document.getElementById('valKelurahan').value = resolved.kelurahan;
+            if (resolved.kecamatan) document.getElementById('valKecamatan').value = resolved.kecamatan;
+            if (resolved.kota) document.getElementById('valKota').value = resolved.kota;
+            if (resolved.provinsi) document.getElementById('valProvinsi').value = resolved.provinsi;
+            renderStampedCanvas();
+        }
+
+        function onKelurahanStandardChange() {
+            const kelInput = document.getElementById('valKelurahan');
+            const warnEl = document.getElementById('kelurahanWarningNote');
+            const rawVal = (kelInput.value || '').trim();
+            if (!rawVal) {
+                warnEl.classList.add('hidden');
+                return renderStampedCanvas();
+            }
+
+            const cleanInput = stripAreaWords(rawVal);
+            const resolved = smartResolveWilayah(
+                cleanInput,
+                document.getElementById('valKecamatan').value,
+                document.getElementById('valKota').value,
+                document.getElementById('valProvinsi').value
+            );
+
+            if (resolved.kelurahan) kelInput.value = resolved.kelurahan;
+            if (resolved.kecamatan) document.getElementById('valKecamatan').value = resolved.kecamatan;
+            if (resolved.kota) document.getElementById('valKota').value = resolved.kota;
+            if (resolved.provinsi) document.getElementById('valProvinsi').value = resolved.provinsi;
+
+            const isKecName = KNOWN_PALEMBANG_KECAMATAN.some(kec => kec.toLowerCase() === cleanInput.toLowerCase());
+            const isExactKel = Object.keys(PALEMBANG_KELURAHAN_TO_KECAMATAN).some(k => k.toLowerCase() === cleanInput.toLowerCase());
+            if (isKecName && !isExactKel) {
+                kelInput.value = '';
+                warnEl.textContent = 'Catatan: "' + cleanInput + '" adalah nama Kecamatan, otomatis dipindah ke kolom Kecamatan.';
+                warnEl.classList.remove('hidden');
+            } else {
+                warnEl.classList.add('hidden');
+            }
+
+            renderStampedCanvas();
+        }
+
+        function sanitizeRoadString(rawRoad) {
+            let s = String(rawRoad || '').trim();
+            if (!s) return '';
+            if (s.includes('/')) {
+                const parts = s.split('/').map(p => p.trim()).filter(Boolean);
+                const kelKeys = Object.keys(PALEMBANG_KELURAHAN_TO_KECAMATAN).map(k => k.toLowerCase());
+                const kecKeys = Object.values(PALEMBANG_KELURAHAN_TO_KECAMATAN).map(k => k.toLowerCase());
+                const nonAdmin = parts.filter(p => {
+                    const clean = p.replace(/^(kel(\.|urahan)?|kec(\.|amatan)?)\s*/i, '').toLowerCase();
+                    return !kelKeys.includes(clean) && !kecKeys.includes(clean);
+                });
+                s = nonAdmin.length > 0 ? nonAdmin[0] : parts[0];
+            }
+            return s.trim();
+        }
+
+        function isAdminOrBoundaryName(name) {
+            const clean = String(name || '').replace(/^(kel(\.|urahan)?|kec(\.|amatan)?|kota|kab(\.|upaten)?)\s*/i, '').trim().toLowerCase();
+            if (!clean || /^\d{5}$/.test(clean) || clean === 'palembang' || clean === 'sumatera selatan' || clean === 'indonesia') return true;
+            const kelKeys = Object.keys(PALEMBANG_KELURAHAN_TO_KECAMATAN).map(k => k.toLowerCase());
+            const kecKeys = Object.values(PALEMBANG_KELURAHAN_TO_KECAMATAN).map(k => k.toLowerCase());
+            return kelKeys.includes(clean) || kecKeys.includes(clean);
+        }
+
+        function calcGeoDistanceMeters(lat1, lon1, lat2, lon2) {
+            const R = 6371000;
+            const dLat = (lat2 - lat1) * Math.PI / 180, dLon = (lon2 - lon1) * Math.PI / 180;
+            const a = Math.sin(dLat / 2) ** 2 + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+            return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+        }
+
+        async function findNearestAlleyOrRoadOverpass(lat, lng) {
+            try {
+                const query = `[out:json][timeout:6];(way(around:45,${lat},${lng})["highway"]["name"];node(around:45,${lat},${lng})["addr:street"];);out center tags;`;
+                const res = await fetch('https://overpass-api.de/api/interpreter', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: 'data=' + encodeURIComponent(query)
+                });
+                if (!res.ok) return '';
+                const data = await res.json();
+                if (!data || !Array.isArray(data.elements)) return '';
+                let bestName = '', bestScore = Infinity;
+                data.elements.forEach(el => {
+                    const tags = el.tags || {};
+                    const cleanName = sanitizeRoadString(tags.name || tags['addr:street'] || '');
+                    if (!cleanName || isAdminOrBoundaryName(cleanName)) return;
+                    const cLat = el.lat !== undefined ? el.lat : (el.center ? el.center.lat : lat);
+                    const cLng = el.lon !== undefined ? el.lon : (el.center ? el.center.lon : lng);
+                    const dist = calcGeoDistanceMeters(lat, lng, cLat, cLng);
+                    const isAlley = ['residential', 'living_street', 'service', 'unclassified', 'alley', 'footway', 'path'].includes(tags.highway || '');
+                    const score = isAlley ? dist * 0.75 : dist;
+                    if (score < bestScore) { bestScore = score; bestName = cleanName; }
+                });
+                return bestName;
+            } catch (e) { return ''; }
+        }
+
+        async function reverseGeocodeNativeAndroid(lat, lng) {
+            try {
+                const plugins = window.Capacitor && window.Capacitor.Plugins;
+                if (!plugins || !plugins.NativeGeocoder || typeof plugins.NativeGeocoder.reverseGeocode !== 'function') {
+                    return null;
+                }
+                const res = await plugins.NativeGeocoder.reverseGeocode({ latitude: lat, longitude: lng });
+                if (!res) return null;
+
+                let road = sanitizeRoadString(res.thoroughfare || '');
+                if (!road && res.addressLine) {
+                    const firstPart = String(res.addressLine).split(',')[0].trim();
+                    const cleaned = sanitizeRoadString(firstPart);
+                    if (cleaned && !isAdminOrBoundaryName(cleaned)) road = cleaned;
+                }
+
+                const resolved = smartResolveWilayah(
+                    res.subLocality || '',
+                    res.subAdminArea || '',
+                    res.locality || '',
+                    res.adminArea || ''
+                );
+
+                return {
+                    road,
+                    kel: resolved.kelurahan,
+                    kec: resolved.kecamatan,
+                    kota: resolved.kota,
+                    prov: resolved.provinsi
+                };
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function initLeafletMap() {
+            const mapEl = document.getElementById('interactiveMap');
+            if (!mapEl || typeof L === 'undefined') return;
+            leafletMap = L.map('interactiveMap', { center: [currentLatLng.lat, currentLatLng.lng], zoom: 17 });
+            mapTileLayers = {
+                gstreet: L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '&copy; Google Maps' }),
+                ghybrid: L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', { maxZoom: 20, attribution: '&copy; Google Hybrid' }),
+                osm: L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap' })
+            };
+            mapTileLayers.gstreet.addTo(leafletMap);
+            const customIcon = L.divIcon({
+                className: 'custom-pin-icon',
+                html: '<div style="width:32px;height:42px;display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 3px 5px rgba(0,0,0,0.45));"><svg width="32" height="42" viewBox="0 0 32 42" fill="none"><path d="M16 1C8.268 1 2 7.268 2 15C2 25.5 16 40 16 40C16 40 30 25.5 30 15C30 7.268 23.732 1 16 1Z" fill="#09090b" stroke="#FFFFFF" stroke-width="2.5"/><circle cx="16" cy="15" r="5.5" fill="#FFFFFF"/></svg></div>',
+                iconSize: [32, 42], iconAnchor: [16, 40]
+            });
+            leafletMarker = L.marker([currentLatLng.lat, currentLatLng.lng], { draggable: true, icon: customIcon }).addTo(leafletMap);
+            leafletMarker.on('dragend', () => { const p = leafletMarker.getLatLng(); setMapLocation(p.lat, p.lng, true); });
+            leafletMap.on('click', (e) => setMapLocation(e.latlng.lat, e.latlng.lng, true));
+            setTimeout(() => leafletMap.invalidateSize(true), 250);
+            updateCoordinateDisplays(currentLatLng.lat, currentLatLng.lng);
+        }
+
+        function switchMapLayer(layerKey) {
+            if (!leafletMap || !mapTileLayers[layerKey]) return;
+            Object.values(mapTileLayers).forEach(l => { if (leafletMap.hasLayer(l)) leafletMap.removeLayer(l); });
+            mapTileLayers[layerKey].addTo(leafletMap);
+            const active = 'px-2.5 py-1 rounded-full text-[10px] font-bold bg-zinc-950 text-white transition';
+            const inactive = 'px-2.5 py-1 rounded-full text-[10px] font-bold text-zinc-600 hover:text-zinc-950 transition';
+            document.getElementById('btnLayerGStreet').className = layerKey === 'gstreet' ? active : inactive;
+            document.getElementById('btnLayerGHybrid').className = layerKey === 'ghybrid' ? active : inactive;
+            document.getElementById('btnLayerOsm').className = layerKey === 'osm' ? active : inactive;
+        }
+
+        function updateCoordinateDisplays(lat, lng) {
+            const coordStr = lat.toFixed(6) + ', ' + lng.toFixed(6);
+            document.getElementById('coordTextBadge').textContent = coordStr;
+            document.getElementById('valCoords').value = coordStr;
+            document.getElementById('googleMapsExternalBtn').href = 'https://www.google.com/maps?q=' + lat + ',' + lng;
+        }
+
+        function copyCurrentCoords() {
+            const txt = currentLatLng.lat.toFixed(6) + ', ' + currentLatLng.lng.toFixed(6);
+            copyToClipboard(txt);
+            showToast('Koordinat ' + txt + ' disalin');
+        }
+
+        async function setMapLocation(lat, lng, fetchAddress = true) {
+            currentLatLng = { lat, lng };
+            if (leafletMarker) leafletMarker.setLatLng([lat, lng]);
+            if (leafletMap) leafletMap.panTo([lat, lng]);
+            updateCoordinateDisplays(lat, lng);
+            if (!fetchAddress) return renderStampedCanvas();
+
+            const statusLabel = document.getElementById('gpsStatusLabel');
+            statusLabel.textContent = 'Google Play GPS: Mendeteksi alamat...';
+            document.getElementById('valJalan').value = '';
+            document.getElementById('valKelurahan').value = '';
+
+            const nativeGeo = await reverseGeocodeNativeAndroid(lat, lng);
+            if (nativeGeo && (nativeGeo.road || nativeGeo.kel || nativeGeo.kec)) {
+                if (nativeGeo.road) document.getElementById('valJalan').value = nativeGeo.road;
+                if (nativeGeo.kel) document.getElementById('valKelurahan').value = nativeGeo.kel;
+                if (nativeGeo.kec) document.getElementById('valKecamatan').value = nativeGeo.kec;
+                if (nativeGeo.kota) document.getElementById('valKota').value = nativeGeo.kota;
+                if (nativeGeo.prov) document.getElementById('valProvinsi').value = nativeGeo.prov;
+                onKelurahanStandardChange();
+
+                const jTxt = document.getElementById('valJalan').value.trim();
+                const kTxt = document.getElementById('valKelurahan').value.trim();
+                const kecTxt = document.getElementById('valKecamatan').value.trim();
+                const addrSummary = [jTxt, kTxt, kecTxt].filter(Boolean).join(', ');
+                statusLabel.textContent = 'Google Play GPS: ' + (addrSummary || (lat.toFixed(6) + ', ' + lng.toFixed(6)));
+                renderStampedCanvas();
+                return;
+            }
+
+            const [overpassRoad, bdcRes, nomRes] = await Promise.all([
+                findNearestAlleyOrRoadOverpass(lat, lng),
+                fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=id`).then(r => r.ok ? r.json() : null).catch(() => null),
+                fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1&accept-language=id`).then(r => r.ok ? r.json() : null).catch(() => null)
+            ]);
+
+            let road = overpassRoad || '';
+            if (!road && nomRes && nomRes.address) {
+                const a = nomRes.address;
+                const cand = sanitizeRoadString(a.road || a.pedestrian || a.residential || a.neighbourhood || '');
+                if (cand && !isAdminOrBoundaryName(cand)) road = cand;
+            }
+            if (road) document.getElementById('valJalan').value = road;
+
+            let kel = '', kec = '', kota = 'Kota Palembang', prov = 'Sumatera Selatan';
+            if (bdcRes && bdcRes.localityInfo && Array.isArray(bdcRes.localityInfo.administrative)) {
+                bdcRes.localityInfo.administrative.forEach(item => {
+                    if (item.adminLevel === 7 || item.adminLevel === 8) kel = item.name;
+                    if (item.adminLevel === 6) kec = item.name;
+                    if (item.adminLevel === 5) kota = item.name;
+                });
+                if (bdcRes.principalSubdivision) prov = bdcRes.principalSubdivision;
+            }
+            if (!kel && nomRes && nomRes.address) {
+                kel = nomRes.address.village || nomRes.address.suburb || nomRes.address.quarter || '';
+            }
+            if (!kec && nomRes && nomRes.address) {
+                kec = nomRes.address.city_district || nomRes.address.district || '';
+            }
+
+            const resolved = smartResolveWilayah(kel, kec, kota, prov);
+            if (resolved.kelurahan) document.getElementById('valKelurahan').value = resolved.kelurahan;
+            if (resolved.kecamatan) document.getElementById('valKecamatan').value = resolved.kecamatan;
+            if (resolved.kota) document.getElementById('valKota').value = resolved.kota;
+            if (resolved.provinsi) document.getElementById('valProvinsi').value = resolved.provinsi;
+            onKelurahanStandardChange();
+
+            const jTxt = document.getElementById('valJalan').value.trim();
+            const kTxt = document.getElementById('valKelurahan').value.trim();
+            const kecTxt = document.getElementById('valKecamatan').value.trim();
+            const addrSummary = [jTxt, kTxt, kecTxt].filter(Boolean).join(', ');
+            statusLabel.textContent = 'Google Play GPS: ' + (addrSummary || (lat.toFixed(6) + ', ' + lng.toFixed(6)));
+            renderStampedCanvas();
+        }
+
+        function requestDeviceGps(silent = false) {
+            const statusLabel = document.getElementById('gpsStatusLabel');
+            if (!navigator.geolocation) return;
+            statusLabel.textContent = 'Google Play GPS: Mencari sinyal...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => {
+                    const { latitude, longitude } = pos.coords;
+                    if (leafletMap) leafletMap.setView([latitude, longitude], 17);
+                    setMapLocation(latitude, longitude, true);
+                    if (!silent) showToast('Titik GPS berhasil ditarik');
+                },
+                () => {
+                    statusLabel.textContent = 'Google Play GPS: Geser pin atau ketuk peta';
+                    if (!silent) showToast('GPS lemah. Geser pin di peta.', 'info');
+                },
+                { enableHighAccuracy: true, timeout: 8000 }
+            );
+        }
+
+        function startLiveClock() {
+            const hasMs = String(stampStyle.dateFormat || '').includes('_ms');
+            const intervalMs = hasMs ? 60 : 1000;
+            const tick = () => {
+                if (!isLiveClockActive) return;
+                const el = document.getElementById('valDateTime');
+                const val = formatDateByPattern(new Date(), stampStyle.dateFormat);
+                if (el && el.value !== val) {
+                    el.value = val;
+                    if (uploadedImage) renderStampedCanvas();
+                }
+            };
+            tick();
+            clearInterval(liveClockInterval);
+            liveClockInterval = setInterval(tick, intervalMs);
+        }
+
+        function onLiveClockToggle() {
+            isLiveClockActive = document.getElementById('chkLiveClock').checked;
+            if (isLiveClockActive) startLiveClock();
+            else clearInterval(liveClockInterval);
+        }
+
+        function onManualDateTimeEdit() {
+            isLiveClockActive = false;
+            document.getElementById('chkLiveClock').checked = false;
+            clearInterval(liveClockInterval);
+            renderStampedCanvas();
+        }
+
+        function onIncludePhotoToggle() {
+            const ok = document.getElementById('chkIncludePhoto').checked;
+            document.getElementById('photoSectionBody').classList.toggle('opacity-40', !ok);
+            document.getElementById('photoSectionBody').classList.toggle('pointer-events-none', !ok);
+            document.getElementById('mainShareBtnText').textContent = ok ? 'Posting ke WhatsApp' : 'Kirim Teks ke WhatsApp';
+        }
+
+        function handlePhotoUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            if (!hasRekapPreset) {
+                try {
+                    if (window.EXIF) {
+                        EXIF.getData(file, function () {
+                            const latArr = EXIF.getTag(this, 'GPSLatitude'), latRef = EXIF.getTag(this, 'GPSLatitudeRef');
+                            const lngArr = EXIF.getTag(this, 'GPSLongitude'), lngRef = EXIF.getTag(this, 'GPSLongitudeRef');
+                            if (latArr && lngArr) {
+                                const toDec = (a, r) => { let d = Number(a[0]) + Number(a[1])/60 + Number(a[2])/3600; return (r === 'S' || r === 'W') ? -d : d; };
+                                const lat = toDec(latArr, latRef), lng = toDec(lngArr, lngRef);
+                                if (!isNaN(lat) && !isNaN(lng)) {
+                                    if (leafletMap) leafletMap.setView([lat, lng], 17);
+                                    setMapLocation(lat, lng, true);
+                                }
+                            }
+                        });
+                    }
+                } catch (e) {}
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const img = new Image();
+                img.onload = () => {
+                    uploadedImage = img;
+                    document.getElementById('canvasPlaceholder').classList.add('hidden');
+                    document.getElementById('stampCanvas').classList.remove('hidden');
+                    renderStampedCanvas();
+                    showToast('Foto dimuat dengan stempel lokasi');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        function getActiveStampLines() {
+            const timeLine = document.getElementById('chkDateTime').checked ? document.getElementById('valDateTime').value.trim() : '';
+            const addr = [];
+            if (document.getElementById('chkJalan').checked) addr.push(document.getElementById('valJalan').value.trim());
+            if (document.getElementById('chkKelurahan').checked) addr.push(document.getElementById('valKelurahan').value.trim());
+            if (document.getElementById('chkKecamatan').checked && document.getElementById('valKecamatan').value.trim()) {
+                addr.push(cleanAdminPrefix(document.getElementById('valKecamatan').value.trim(), 'kec'));
+            }
+            if (document.getElementById('chkKota').checked && document.getElementById('valKota').value.trim()) {
+                addr.push(cleanAdminPrefix(document.getElementById('valKota').value.trim(), 'kota'));
+            }
+            if (document.getElementById('chkProvinsi').checked) addr.push(document.getElementById('valProvinsi').value.trim());
+            if (document.getElementById('chkCoords').checked && document.getElementById('valCoords').value.trim()) addr.push(document.getElementById('valCoords').value.trim());
+            const cleanAddr = addr.filter(Boolean);
+            return stampStyle.timeOrder === 'top' ? [timeLine, ...cleanAddr].filter(Boolean) : [...cleanAddr, timeLine].filter(Boolean);
+        }
+
+        function renderStampedCanvas() {
+            if (!uploadedImage) return;
+            stampStyle = getStampStyle();
+            const canvas = document.getElementById('stampCanvas');
+            const ctx = canvas.getContext('2d');
+            let w = uploadedImage.naturalWidth || uploadedImage.width;
+            let h = uploadedImage.naturalHeight || uploadedImage.height;
+            if (w > 1600 || h > 1600) {
+                if (w > h) { h = Math.round((h * 1600) / w); w = 1600; }
+                else { w = Math.round((w * 1600) / h); h = 1600; }
+            }
+            canvas.width = w; canvas.height = h;
+            ctx.drawImage(uploadedImage, 0, 0, w, h);
+
+            const lines = getActiveStampLines();
+            drawStampLinesOnCanvas(ctx, w, h, lines, stampStyle);
+        }
+
+        function initDailyVisitCounter() {
+            try {
+                const p = JSON.parse(localStorage.getItem(VISIT_COUNTER_KEY) || '{}');
+                document.getElementById('inputKunjunganKe').value = (p.date === getTodayKey() && p.count >= 1) ? p.count : 1;
+            } catch (e) {}
+        }
+        function adjustVisitCount(delta) {
+            const el = document.getElementById('inputKunjunganKe');
+            el.value = Math.max(1, (parseInt(el.value, 10) || 1) + delta);
+            localStorage.setItem(VISIT_COUNTER_KEY, JSON.stringify({ date: getTodayKey(), count: parseInt(el.value, 10) }));
+            updateWaPreview();
+        }
+        function setToggle(group, val) {
+            formState[group] = val;
+            const id = group === 'prospek' ? 'groupProspek' : (group === 'customer' ? 'groupCustomer' : 'groupUnit');
+            document.getElementById(id).querySelectorAll('.toggle-btn').forEach(btn => {
+                const active = btn.getAttribute('data-val') === val;
+                btn.className = active
+                    ? 'toggle-btn py-1.5 rounded-lg text-xs font-bold bg-zinc-950 text-white shadow-2xs'
+                    : 'toggle-btn py-1.5 rounded-lg text-xs font-bold text-zinc-600';
+            });
+            renderDynamicAnsusChips();
+            updateWaPreview();
+        }
+        function renderDynamicAnsusChips() {
+            const chips = formState.customer === 'Ada' ? ['Bertemu dengan ybs,', 'Info ybs'] : ['Ybs tdk ada di rumah,', 'Konfirmasi via phone', 'Bertemu dgn org tua,', 'Info tetangga ybs kerja,'];
+            chips.push(formState.unit === 'Ada' ? 'Unit ada di rumah,' : 'Unit tdk ada di rumah,', 'Masih tunggu dana dari', 'JB akhir bulan,', 'AR push hari ini,', 'AR FU lg.');
+            document.getElementById('dynamicAnsusChips').innerHTML = chips.map(p =>
+                `<button type="button" onclick="appendAnsus('${escapeHtml(p)}')" class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-medium transition">+ ${escapeHtml(p)}</button>`
+            ).join('');
+        }
+        function appendAnsus(p) {
+            const ta = document.getElementById('inputAnsus');
+            ta.value = ta.value && !ta.value.endsWith(' ') ? ta.value + ' ' + p : ta.value + p;
+            updateWaPreview();
+        }
+        function onIncludeVehicleToggle() {
+            document.getElementById('vehicleInputsGrid').classList.toggle('opacity-40', !document.getElementById('chkIncludeVehicle').checked);
+            updateWaPreview();
+        }
+        function resetFormOnly() {
+            ['inputNama', 'inputOvd', 'inputAngKe', 'inputSaldo', 'inputUnitMerkType', 'inputUnitTahun', 'inputUnitWarna', 'inputAnsus'].forEach(id => document.getElementById(id).value = '');
+            setToggle('prospek', 'Tidak'); setToggle('customer', 'Ada'); setToggle('unit', 'Ada');
+            localStorage.removeItem(SELECTED_CUST_KEY);
+            updateWaPreview();
+        }
+        function buildWhatsAppMessage() {
+            const ke = document.getElementById('inputKunjunganKe').value.trim() || '1';
+            const nama = document.getElementById('inputNama').value.trim() || '-';
+            const ovd = document.getElementById('inputOvd').value.trim() || '-';
+            const angKe = document.getElementById('inputAngKe').value.trim() || '-';
+            const saldo = document.getElementById('inputSaldo').value.trim() || '-';
+            const ansus = document.getElementById('inputAnsus').value.trim() || '-';
+
+            let vehicleLine = '';
+            if (document.getElementById('chkIncludeVehicle').checked) {
+                const merkType = document.getElementById('inputUnitMerkType').value.trim();
+                const tahun = document.getElementById('inputUnitTahun').value.trim();
+                const warna = document.getElementById('inputUnitWarna').value.trim();
+                const mainSpec = [merkType, tahun ? '(' + tahun + ')' : ''].filter(Boolean).join(' ');
+                const fullSpec = [mainSpec, warna].filter(Boolean).join(' - ');
+                if (fullSpec) vehicleLine = 'Unit/Kendaraan : ' + fullSpec + '\n';
+            }
+
+            return `*Kunjungan Ke ${ke}*\n\nNama : ${nama}\nOVD : ${ovd}\nAng Ke : ${angKe}\nSaldo : ${saldo}\nProspek MGU : ${formState.prospek}\nCustomer : ${formState.customer}\nUnit : ${formState.unit}\n${vehicleLine}Ansus : ${ansus}`;
+        }
+        function updateWaPreview() { document.getElementById('waPreviewBox').textContent = buildWhatsAppMessage(); }
+        function copyWaTextOnly() { copyToClipboard(buildWhatsAppMessage()); showToast('Teks laporan disalin'); }
+        function getPhotoFilename() {
+            const k = document.getElementById('inputKunjunganKe').value.trim() || '1';
+            const n = (document.getElementById('inputNama').value.trim() || 'Konsumen').replace(/[^a-zA-Z0-9_-]/g, '_').substring(0, 25);
+            return 'Kunjungan_' + k + '_' + n + '.jpg';
+        }
+        function downloadPhotoOnly() {
+            if (!uploadedImage) return showToast('Belum ada foto diambil', 'error');
+            const link = document.createElement('a');
+            link.download = getPhotoFilename();
+            link.href = document.getElementById('stampCanvas').toDataURL('image/jpeg', 0.92);
+            link.click();
+            showToast('Foto berstempel disimpan');
+        }
+        async function saveVisitToRecap(photoDataUrl) {
+            try {
+                const db = await openRecapDb();
+                const tx = db.transaction(IDB_STORE, 'readwrite');
+                tx.objectStore(IDB_STORE).add({
+                    dateKey: getTodayKey(),
+                    timeStr: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }),
+                    kunjunganKe: document.getElementById('inputKunjunganKe').value.trim() || '1',
+                    nama: document.getElementById('inputNama').value.trim() || '-',
+                    ovd: document.getElementById('inputOvd').value.trim() || '-',
+                    angKe: document.getElementById('inputAngKe').value.trim() || '-',
+                    saldo: document.getElementById('inputSaldo').value.trim() || '-',
+                    prospek: formState.prospek, customer: formState.customer, unit: formState.unit,
+                    ansus: document.getElementById('inputAnsus').value.trim() || '-',
+                    waText: buildWhatsAppMessage(),
+                    photoDataUrl: photoDataUrl || null,
+                    geoStamp: {
+                        lat: currentLatLng.lat,
+                        lng: currentLatLng.lng,
+                        dateTime: document.getElementById('valDateTime').value.trim(),
+                        jalan: document.getElementById('valJalan').value.trim(),
+                        kelurahan: document.getElementById('valKelurahan').value.trim(),
+                        kecamatan: document.getElementById('valKecamatan').value.trim(),
+                        kota: document.getElementById('valKota').value.trim(),
+                        provinsi: document.getElementById('valProvinsi').value.trim()
+                    }
+                });
+                tx.oncomplete = () => updateGlobalRecapBadge();
+            } catch (e) {}
+        }
+        async function triggerExternalShare(message, file, onAfterAction) {
+            try {
+                if (navigator.share) {
+                    if (file && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
+                        await navigator.share({
+                            title: 'LANTAK LAH',
+                            text: message,
+                            files: [file]
+                        });
+                        if (typeof onAfterAction === 'function') onAfterAction('shared');
+                        return;
+                    }
+                    await navigator.share({
+                        title: 'LANTAK LAH',
+                        text: message
+                    });
+                    if (typeof onAfterAction === 'function') onAfterAction('shared');
+                    return;
+                }
+            } catch (e) {
+                if (e && e.name === 'AbortError') return;
+            }
+
+            if (file) {
+                const link = document.createElement('a');
+                link.download = file.name || 'Kunjungan.jpg';
+                link.href = URL.createObjectURL(file);
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+            }
+            window.location.href = 'whatsapp://send?text=' + encodeURIComponent(message);
+            if (typeof onAfterAction === 'function') onAfterAction('fallback');
+        }
+        async function shareToWhatsAppBusiness() {
+            const includePhoto = document.getElementById('chkIncludePhoto').checked;
+            const message = buildWhatsAppMessage();
+            if (document.getElementById('chkAutoCopy').checked) copyToClipboard(message);
+
+            if (includePhoto) {
+                if (!uploadedImage) return showToast('Silakan ambil foto terlebih dahulu', 'error');
+                const canvas = document.getElementById('stampCanvas');
+                const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+                await saveVisitToRecap(dataUrl);
+                adjustVisitCount(1);
+
+                canvas.toBlob(async (blob) => {
+                    if (!blob) return;
+                    const file = new File([blob], getPhotoFilename(), { type: 'image/jpeg' });
+                    await triggerExternalShare(message, file, (mode) => {
+                        if (mode === 'fallback') {
+                            showToast('Foto disiapkan & membuka WhatsApp', 'info');
+                        }
+                    });
+                }, 'image/jpeg', 0.92);
+            } else {
+                await saveVisitToRecap(null);
+                adjustVisitCount(1);
+                await triggerExternalShare(message, null, (mode) => {
+                    if (mode === 'fallback') {
+                        showToast('Teks disalin & membuka WhatsApp', 'info');
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+</html>

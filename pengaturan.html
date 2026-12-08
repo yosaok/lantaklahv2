@@ -1,0 +1,522 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Setting Timestamp - GERCEP LUR PRO</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;700&family=Inter:wght@400;600;700;800&family=Montserrat:wght@400;600&family=Noto+Sans:wght@400;600;700&family=Open+Sans:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Plus Jakarta Sans"', 'sans-serif'] } } } }</script>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased bg-[#121212] text-white">
+
+    <main class="flex-1 max-w-2xl w-full mx-auto px-3 pt-3 pb-6 space-y-3">
+
+        <!-- LIVE PREVIEW 4:3 -->
+        <div class="bg-[#1b1b1b] rounded-2xl p-3 border border-neutral-800 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[11px] font-extrabold text-neutral-200 uppercase tracking-wide">
+                        <i class="fa-solid fa-eye text-sky-400 mr-1"></i> Live Preview (4:3)
+                    </span>
+                    <span id="sampleInfoTag" class="text-[10px] font-bold text-neutral-400 truncate">Roboto • 115%</span>
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <div class="inline-flex rounded-lg bg-neutral-800 p-0.5 border border-neutral-700">
+                        <button type="button" id="btnPreviewBgDark" onclick="setPreviewBgMode('dark')" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-white text-neutral-900">Gelap</button>
+                        <button type="button" id="btnPreviewBgLight" onclick="setPreviewBgMode('light')" class="px-2 py-0.5 rounded-md text-[10px] font-extrabold text-neutral-400">Cerah</button>
+                    </div>
+                    <button type="button" onclick="resetAllDefaults()" class="px-2 py-1 rounded-lg bg-neutral-800 hover:bg-neutral-700 text-neutral-300 text-[10px] font-bold border border-neutral-700">Reset</button>
+                </div>
+            </div>
+
+            <div class="relative w-full max-w-md mx-auto rounded-xl overflow-hidden border border-neutral-700 bg-black" style="aspect-ratio: 4/3;">
+                <canvas id="liveSampleCanvas" width="800" height="600" class="w-full h-full block"></canvas>
+            </div>
+        </div>
+
+        <!-- PANEL EDITOR BAWAH (Gaya Gelap ala InShot/Editor) -->
+        <div class="bg-[#1c1c1c] rounded-2xl border border-neutral-800 overflow-hidden shadow-2xl">
+
+            <!-- Strip Palet Warna Cepat (Muncul pada tab COLOR, STROKE, SHADOW, BACKGROUND) -->
+            <div id="colorPaletteStrip" class="hidden border-b border-neutral-800 bg-[#171717]">
+                <div class="flex items-stretch h-10">
+                    <div id="swatchContainer" class="flex-1 flex items-stretch overflow-x-auto no-scrollbar"></div>
+                    <label class="w-11 shrink-0 bg-neutral-900 hover:bg-neutral-800 border-l border-neutral-700 flex items-center justify-center cursor-pointer text-white" title="Pilih Warna Bebas">
+                        <i class="fa-solid fa-bars text-sm"></i>
+                        <input type="color" id="nativeColorPicker" oninput="onCustomColorPicked(this.value)" class="sr-only">
+                    </label>
+                </div>
+            </div>
+
+            <!-- Konten Tab Aktif -->
+            <div class="p-4 min-h-[210px] flex flex-col justify-center">
+
+                <!-- TAB 1: FORMAT & FONT -->
+                <div id="panel-format" class="editor-panel space-y-3">
+                    <div>
+                        <label for="dateFormatSelect" class="block text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1">Format Tanggal & Jam (75 Pilihan)</label>
+                        <select id="dateFormatSelect" onchange="updateAndSave()" class="w-full bg-neutral-900 border border-neutral-700 text-white text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-white"></select>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="fontFamilySelect" class="block text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1">Jenis Font</label>
+                            <select id="fontFamilySelect" onchange="updateAndSave()" class="w-full bg-neutral-900 border border-neutral-700 text-white text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-white">
+                                <option value="'Roboto', 'Noto Sans', sans-serif">Roboto Regular (Default)</option>
+                                <option value="'Noto Sans', sans-serif">Noto Sans Regular</option>
+                                <option value="'Open Sans', sans-serif">Open Sans Regular</option>
+                                <option value="'Inter', sans-serif">Inter Regular</option>
+                                <option value="'Montserrat', sans-serif">Montserrat Regular</option>
+                                <option value="'Dancing Script', cursive">Dancing Script</option>
+                                <option value="Arial, Helvetica, sans-serif">Arial / Sans-Serif</option>
+                                <option value="'Roboto Mono', monospace">Roboto Mono (Digital)</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="timeOrderSelect" class="block text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1">Urutan Jam</label>
+                            <select id="timeOrderSelect" onchange="updateAndSave()" class="w-full bg-neutral-900 border border-neutral-700 text-white text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:border-white">
+                                <option value="top">Di Atas (Baris Pertama)</option>
+                                <option value="bottom">Di Bawah (Baris Terakhir)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div>
+                        <span class="block text-[11px] font-bold text-neutral-400 uppercase tracking-wider mb-1.5">Posisi Sudut Timestamp</span>
+                        <div class="grid grid-cols-4 gap-1.5">
+                            <button type="button" onclick="setPresetPosition('bottom-left')" data-pos="bottom-left" class="pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border">Kiri Bawah</button>
+                            <button type="button" onclick="setPresetPosition('bottom-right')" data-pos="bottom-right" class="pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border">Kanan Bawah</button>
+                            <button type="button" onclick="setPresetPosition('top-left')" data-pos="top-left" class="pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border">Kiri Atas</button>
+                            <button type="button" onclick="setPresetPosition('top-right')" data-pos="top-right" class="pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border">Kanan Atas</button>
+                        </div>
+                    </div>
+
+                    <!-- Slider Size -->
+                    <div class="flex items-center gap-3 pt-1">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Size</span>
+                        <span id="valFontSize" class="w-10 font-mono text-xs text-neutral-200 shrink-0">115</span>
+                        <input type="range" id="sliderFontSize" min="50" max="200" step="1" oninput="adjustParam('size', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('size', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('size', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 2: COLOR -->
+                <div id="panel-color" class="editor-panel hidden space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Alpha</span>
+                        <span id="valColorAlpha" class="w-10 font-mono text-xs text-neutral-200 shrink-0">255</span>
+                        <input type="range" id="sliderColorAlpha" min="0" max="255" oninput="adjustParam('colorAlpha', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('colorAlpha', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('colorAlpha', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 3: STROKE -->
+                <div id="panel-stroke" class="editor-panel hidden space-y-3.5">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Alpha</span>
+                        <span id="valStrokeAlpha" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderStrokeAlpha" min="0" max="255" oninput="adjustParam('strokeAlpha', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('strokeAlpha', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('strokeAlpha', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Width</span>
+                        <span id="valStrokeWidth" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderStrokeWidth" min="0" max="30" oninput="adjustParam('strokeWidth', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('strokeWidth', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('strokeWidth', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 4: SHADOW (Persis seperti contoh gambar) -->
+                <div id="panel-shadow" class="editor-panel hidden space-y-3.5">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Alpha</span>
+                        <span id="valShadowAlpha" class="w-10 font-mono text-xs text-neutral-200 shrink-0">130</span>
+                        <input type="range" id="sliderShadowAlpha" min="0" max="255" oninput="adjustParam('shadowAlpha', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('shadowAlpha', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('shadowAlpha', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Radius</span>
+                        <span id="valShadowRadius" class="w-10 font-mono text-xs text-neutral-200 shrink-0">013</span>
+                        <input type="range" id="sliderShadowRadius" min="0" max="250" oninput="adjustParam('shadowRadius', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('shadowRadius', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('shadowRadius', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">X</span>
+                        <span id="valShadowX" class="w-10 font-mono text-xs text-neutral-200 shrink-0">001</span>
+                        <input type="range" id="sliderShadowX" min="-100" max="100" oninput="adjustParam('shadowX', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('shadowX', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('shadowX', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Y</span>
+                        <span id="valShadowY" class="w-10 font-mono text-xs text-neutral-200 shrink-0">003</span>
+                        <input type="range" id="sliderShadowY" min="-100" max="100" oninput="adjustParam('shadowY', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('shadowY', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('shadowY', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 5: BACKGROUND -->
+                <div id="panel-background" class="editor-panel hidden space-y-3.5">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Alpha</span>
+                        <span id="valBgAlpha" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderBgAlpha" min="0" max="255" oninput="adjustParam('bgAlpha', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('bgAlpha', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('bgAlpha', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Padding</span>
+                        <span id="valBgPadding" class="w-10 font-mono text-xs text-neutral-200 shrink-0">008</span>
+                        <input type="range" id="sliderBgPadding" min="0" max="40" oninput="adjustParam('bgPadding', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('bgPadding', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('bgPadding', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Corner</span>
+                        <span id="valBgRadius" class="w-10 font-mono text-xs text-neutral-200 shrink-0">006</span>
+                        <input type="range" id="sliderBgRadius" min="0" max="30" oninput="adjustParam('bgRadius', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('bgRadius', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('bgRadius', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 6: SPACING (Persis seperti contoh gambar) -->
+                <div id="panel-spacing" class="editor-panel hidden space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Letter</span>
+                        <span id="valSpacingLetter" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderSpacingLetter" min="-20" max="100" oninput="adjustParam('spacingLetter', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('spacingLetter', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('spacingLetter', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Line</span>
+                        <span id="valSpacingLine" class="w-10 font-mono text-xs text-neutral-200 shrink-0">-06</span>
+                        <input type="range" id="sliderSpacingLine" min="-30" max="150" oninput="adjustParam('spacingLine', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('spacingLine', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('spacingLine', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TAB 7: MARGIN -->
+                <div id="panel-margin" class="editor-panel hidden space-y-4">
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Margin X</span>
+                        <span id="valMarginH" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderMarginH" min="0" max="180" oninput="adjustParam('marginH', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('marginH', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('marginH', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="w-16 text-xs font-medium text-neutral-200 shrink-0">Margin Y</span>
+                        <span id="valMarginV" class="w-10 font-mono text-xs text-neutral-200 shrink-0">000</span>
+                        <input type="range" id="sliderMarginV" min="0" max="180" oninput="adjustParam('marginV', Number(this.value))" class="editor-slider flex-1">
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="stepParam('marginV', -1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">−</button>
+                            <button type="button" onclick="stepParam('marginV', 1)" class="w-8 h-8 rounded-lg hover:bg-neutral-800 text-white text-lg font-bold flex items-center justify-center">+</button>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Baris Tab Navigasi Editor (FORMAT, COLOR, STROKE, SHADOW, BACKGROUND, SPACING, MARGIN) -->
+            <div class="px-2 py-2.5 bg-[#161616] border-t border-neutral-800 flex items-center gap-1 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="switchEditorTab('format')" data-tab="format" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">FORMAT</button>
+                <button type="button" onclick="switchEditorTab('color')" data-tab="color" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">COLOR</button>
+                <button type="button" onclick="switchEditorTab('stroke')" data-tab="stroke" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">STROKE</button>
+                <button type="button" onclick="switchEditorTab('shadow')" data-tab="shadow" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">SHADOW</button>
+                <button type="button" onclick="switchEditorTab('background')" data-tab="background" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">BACKGROUND</button>
+                <button type="button" onclick="switchEditorTab('spacing')" data-tab="spacing" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">SPACING</button>
+                <button type="button" onclick="switchEditorTab('margin')" data-tab="margin" class="editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0">MARGIN</button>
+            </div>
+        </div>
+
+        <a href="kamera.html" class="w-full py-3.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-lg">
+            <i class="fa-solid fa-check"></i>
+            <span>Terapkan & Kembali ke Kamera</span>
+        </a>
+    </main>
+
+    <script src="assets/js/core.js"></script>
+    <script>
+        let cfg = getStampStyle();
+        let previewBgMode = 'dark';
+        let previewTimer = null;
+        let activeTab = 'format';
+
+        const PALETTE_SWATCHES = [
+            '#ffffff', '#d4d4d4', '#8e8e8e', '#4d4d4d', '#000000',
+            '#ff7b7b', '#ff3b3b', '#e61919', '#a80000', '#5e0000',
+            '#fde047', '#f59e0b', '#22c55e', '#0ea5e9', '#3b82f6'
+        ];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderHeaderAndNav('pengaturan');
+            populateDateFormatDropdown();
+            renderColorSwatches();
+            switchEditorTab('format');
+            syncControlsFromCfg();
+            startPreviewTicker();
+        });
+
+        function format3Digit(val) {
+            const n = Math.round(Number(val) || 0);
+            if (n < 0) return '-' + String(Math.abs(n)).padStart(2, '0');
+            return String(n).padStart(3, '0');
+        }
+
+        function updateSliderFill(el) {
+            if (!el) return;
+            const min = Number(el.min) || 0;
+            const max = Number(el.max) || 100;
+            const val = Number(el.value) || 0;
+            const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+            el.style.background = `linear-gradient(to right, #ffffff 0%, #ffffff ${pct}%, #525252 ${pct}%, #525252 100%)`;
+            el.style.borderRadius = '999px';
+            el.style.height = '3px';
+        }
+
+        function populateDateFormatDropdown() {
+            const sel = document.getElementById('dateFormatSelect');
+            const now = new Date();
+            sel.innerHTML = TIMESTAMP_FORMAT_OPTIONS.map(opt => {
+                const liveSample = formatDateByPattern(now, opt.id);
+                return `<option value="${opt.id}">${escapeHtml(liveSample)}</option>`;
+            }).join('');
+        }
+
+        function renderColorSwatches() {
+            const box = document.getElementById('swatchContainer');
+            box.innerHTML = PALETTE_SWATCHES.map(hex =>
+                `<button type="button" onclick="onCustomColorPicked('${hex}')" class="flex-1 min-w-[32px] h-full border-r border-black/15 transition active:scale-95" style="background-color:${hex};" title="${hex}"></button>`
+            ).join('');
+        }
+
+        function switchEditorTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.editor-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById('panel-' + tab);
+            if (target) target.classList.remove('hidden');
+
+            const needsColor = ['color', 'stroke', 'shadow', 'background'].includes(tab);
+            document.getElementById('colorPaletteStrip').classList.toggle('hidden', !needsColor);
+
+            if (needsColor) {
+                const curHex = tab === 'color' ? cfg.colorConfig.hex
+                    : tab === 'stroke' ? cfg.strokeConfig.hex
+                    : tab === 'shadow' ? cfg.shadowConfig.hex
+                    : cfg.bgConfig.hex;
+                document.getElementById('nativeColorPicker').value = curHex || '#ffffff';
+            }
+
+            document.querySelectorAll('.editor-tab').forEach(btn => {
+                const isAct = btn.getAttribute('data-tab') === tab;
+                btn.className = isAct
+                    ? 'editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0 bg-[#363636] text-white'
+                    : 'editor-tab px-3.5 py-2 rounded-full text-xs font-extrabold tracking-wide uppercase transition shrink-0 text-neutral-300 hover:text-white';
+            });
+        }
+
+        function onCustomColorPicked(hex) {
+            if (activeTab === 'color') {
+                cfg.colorConfig.hex = hex;
+            } else if (activeTab === 'stroke') {
+                cfg.strokeConfig.hex = hex;
+                if (cfg.strokeConfig.alpha === 0) cfg.strokeConfig.alpha = 255;
+                if (cfg.strokeConfig.width === 0) cfg.strokeConfig.width = 4;
+            } else if (activeTab === 'shadow') {
+                cfg.shadowConfig.hex = hex;
+                if (cfg.shadowConfig.alpha === 0) cfg.shadowConfig.alpha = 180;
+            } else if (activeTab === 'background') {
+                cfg.bgConfig.hex = hex;
+                if (cfg.bgConfig.alpha === 0) cfg.bgConfig.alpha = 140;
+            }
+            saveStampStyle(cfg);
+            syncControlsFromCfg();
+            drawPreview();
+        }
+
+        function startPreviewTicker() {
+            drawPreview();
+            clearInterval(previewTimer);
+            const hasMs = String(cfg.dateFormat || '').includes('_ms');
+            previewTimer = setInterval(drawPreview, hasMs ? 60 : 1000);
+        }
+
+        function syncControlsFromCfg() {
+            const selFmt = document.getElementById('dateFormatSelect');
+            selFmt.value = [...selFmt.options].some(o => o.value === cfg.dateFormat) ? cfg.dateFormat : 'd_MMM_yyyy_dot_sec';
+            document.getElementById('fontFamilySelect').value = cfg.fontFamily;
+            document.getElementById('timeOrderSelect').value = cfg.timeOrder;
+
+            const bindings = [
+                ['sliderFontSize', 'valFontSize', cfg.fontScalePercent],
+                ['sliderColorAlpha', 'valColorAlpha', cfg.colorConfig.alpha],
+                ['sliderStrokeAlpha', 'valStrokeAlpha', cfg.strokeConfig.alpha],
+                ['sliderStrokeWidth', 'valStrokeWidth', cfg.strokeConfig.width],
+                ['sliderShadowAlpha', 'valShadowAlpha', cfg.shadowConfig.alpha],
+                ['sliderShadowRadius', 'valShadowRadius', cfg.shadowConfig.radius],
+                ['sliderShadowX', 'valShadowX', cfg.shadowConfig.x],
+                ['sliderShadowY', 'valShadowY', cfg.shadowConfig.y],
+                ['sliderBgAlpha', 'valBgAlpha', cfg.bgConfig.alpha],
+                ['sliderBgPadding', 'valBgPadding', cfg.bgConfig.padding],
+                ['sliderBgRadius', 'valBgRadius', cfg.bgConfig.radius],
+                ['sliderSpacingLetter', 'valSpacingLetter', cfg.spacingConfig.letter],
+                ['sliderSpacingLine', 'valSpacingLine', cfg.spacingConfig.line],
+                ['sliderMarginH', 'valMarginH', cfg.marginConfig.horizontal],
+                ['sliderMarginV', 'valMarginV', cfg.marginConfig.vertical]
+            ];
+
+            bindings.forEach(([sliderId, labelId, val]) => {
+                const sEl = document.getElementById(sliderId);
+                const lEl = document.getElementById(labelId);
+                if (sEl) {
+                    sEl.value = val;
+                    updateSliderFill(sEl);
+                }
+                if (lEl) lEl.textContent = format3Digit(val);
+            });
+
+            const activePos = (cfg.stampPos.anchorX === 'right' && cfg.stampPos.anchorY === 'bottom') ? 'bottom-right'
+                : (cfg.stampPos.anchorX === 'left' && cfg.stampPos.anchorY === 'top') ? 'top-left'
+                : (cfg.stampPos.anchorX === 'right' && cfg.stampPos.anchorY === 'top') ? 'top-right' : 'bottom-left';
+            document.querySelectorAll('.pos-preset-btn').forEach(btn => {
+                const active = btn.getAttribute('data-pos') === activePos;
+                btn.className = active
+                    ? 'pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border bg-white text-neutral-900 border-white'
+                    : 'pos-preset-btn py-2 px-1.5 rounded-xl text-[11px] font-bold border bg-neutral-900 text-neutral-300 border-neutral-700';
+            });
+
+            const fontSel = document.getElementById('fontFamilySelect');
+            document.getElementById('sampleInfoTag').textContent = (fontSel.options[fontSel.selectedIndex]?.text.split(' (')[0] || 'Roboto') + ' • ' + cfg.fontScalePercent + '%';
+        }
+
+        function adjustParam(key, val) {
+            const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+            if (key === 'size') cfg.fontScalePercent = clamp(val, 50, 200);
+            else if (key === 'colorAlpha') cfg.colorConfig.alpha = clamp(val, 0, 255);
+            else if (key === 'strokeAlpha') cfg.strokeConfig.alpha = clamp(val, 0, 255);
+            else if (key === 'strokeWidth') cfg.strokeConfig.width = clamp(val, 0, 30);
+            else if (key === 'shadowAlpha') cfg.shadowConfig.alpha = clamp(val, 0, 255);
+            else if (key === 'shadowRadius') cfg.shadowConfig.radius = clamp(val, 0, 250);
+            else if (key === 'shadowX') cfg.shadowConfig.x = clamp(val, -100, 100);
+            else if (key === 'shadowY') cfg.shadowConfig.y = clamp(val, -100, 100);
+            else if (key === 'bgAlpha') cfg.bgConfig.alpha = clamp(val, 0, 255);
+            else if (key === 'bgPadding') cfg.bgConfig.padding = clamp(val, 0, 40);
+            else if (key === 'bgRadius') cfg.bgConfig.radius = clamp(val, 0, 30);
+            else if (key === 'spacingLetter') cfg.spacingConfig.letter = clamp(val, -20, 100);
+            else if (key === 'spacingLine') cfg.spacingConfig.line = clamp(val, -30, 150);
+            else if (key === 'marginH') cfg.marginConfig.horizontal = clamp(val, 0, 180);
+            else if (key === 'marginV') cfg.marginConfig.vertical = clamp(val, 0, 180);
+
+            saveStampStyle(cfg);
+            syncControlsFromCfg();
+            drawPreview();
+        }
+
+        function stepParam(key, delta) {
+            const map = {
+                size: cfg.fontScalePercent,
+                colorAlpha: cfg.colorConfig.alpha,
+                strokeAlpha: cfg.strokeConfig.alpha,
+                strokeWidth: cfg.strokeConfig.width,
+                shadowAlpha: cfg.shadowConfig.alpha,
+                shadowRadius: cfg.shadowConfig.radius,
+                shadowX: cfg.shadowConfig.x,
+                shadowY: cfg.shadowConfig.y,
+                bgAlpha: cfg.bgConfig.alpha,
+                bgPadding: cfg.bgConfig.padding,
+                bgRadius: cfg.bgConfig.radius,
+                spacingLetter: cfg.spacingConfig.letter,
+                spacingLine: cfg.spacingConfig.line,
+                marginH: cfg.marginConfig.horizontal,
+                marginV: cfg.marginConfig.vertical
+            };
+            adjustParam(key, (map[key] || 0) + delta);
+        }
+
+        function updateAndSave() {
+            cfg.fontFamily = document.getElementById('fontFamilySelect').value;
+            cfg.timeOrder = document.getElementById('timeOrderSelect').value;
+            cfg.dateFormat = document.getElementById('dateFormatSelect').value;
+            cfg.stampPos.isCustomDragged = false;
+            saveStampStyle(cfg);
+            syncControlsFromCfg();
+            startPreviewTicker();
+        }
+
+        function setPresetPosition(pos) {
+            cfg.stampPos = pos === 'bottom-right' ? { xRatio: 1, yRatio: 1, anchorX: 'right', anchorY: 'bottom', isCustomDragged: false }
+                         : pos === 'top-left' ? { xRatio: 0, yRatio: 0, anchorX: 'left', anchorY: 'top', isCustomDragged: false }
+                         : pos === 'top-right' ? { xRatio: 1, yRatio: 0, anchorX: 'right', anchorY: 'top', isCustomDragged: false }
+                         : { xRatio: 0, yRatio: 1, anchorX: 'left', anchorY: 'bottom', isCustomDragged: false };
+            updateAndSave();
+        }
+
+        function setPreviewBgMode(m) {
+            previewBgMode = m;
+            document.getElementById('btnPreviewBgDark').className = m === 'dark' ? 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-white text-neutral-900' : 'px-2 py-0.5 rounded-md text-[10px] font-extrabold text-neutral-400';
+            document.getElementById('btnPreviewBgLight').className = m === 'light' ? 'px-2 py-0.5 rounded-md text-[10px] font-extrabold bg-white text-neutral-900' : 'px-2 py-0.5 rounded-md text-[10px] font-extrabold text-neutral-400';
+            drawPreview();
+        }
+
+        function resetAllDefaults() {
+            cfg = getDefaultStampStyle();
+            updateAndSave();
+            showToast('Pengaturan dikembalikan ke default.');
+        }
+
+        function drawPreview() {
+            const c = document.getElementById('liveSampleCanvas');
+            if (!c) return;
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = previewBgMode === 'light' ? '#d5d2cc' : '#0f172a';
+            ctx.fillRect(0, 0, 800, 600);
+
+            const timeLine = formatDateByPattern(new Date(), cfg.dateFormat);
+            const addr = ['Jalan Demang Lebar Daun', 'Demang Lebar Daun', 'Kecamatan Ilir Barat I', 'Kota Palembang', 'Sumatera Selatan'];
+            const lines = cfg.timeOrder === 'top' ? [timeLine, ...addr] : [...addr, timeLine];
+            drawStampLinesOnCanvas(ctx, 800, 600, lines, cfg);
+        }
+    </script>
+</body>
+</html>

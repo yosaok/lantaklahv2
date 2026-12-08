@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Konsumen - LANTAKLAH</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="assets/css/app.css">
+    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Inter"', '"Plus Jakarta Sans"', 'sans-serif'] } } } }</script>
+</head>
+<body class="min-h-screen flex flex-col justify-between antialiased bg-white text-zinc-950">
+
+    <input type="file" id="directExcelInput" accept=".xlsx,.xls,.csv" onchange="handleExcelUpload(event)" class="hidden">
+
+    <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-2 pb-8 divide-y divide-zinc-200/80">
+
+        <!-- BAGIAN 1: DATABASE AGING (FULL & SEJAJAR) -->
+        <section class="py-4 space-y-3">
+            <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-8 h-8 rounded-full bg-zinc-950 text-white flex items-center justify-center shrink-0 text-xs">
+                        <i class="fa-solid fa-database"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="font-bold text-sm text-zinc-950 leading-tight truncate">Database Aging</h2>
+                        <p class="text-[11px] text-zinc-500 truncate">Tersimpan lokal di perangkat</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-800 text-[11px] font-semibold shrink-0">
+                    <span class="w-2 h-2 rounded-full bg-amber-400" id="dbStatusDot"></span>
+                    <span id="dbCountText">3 Contoh</span>
+                </div>
+            </div>
+
+            <div id="uploadAgingBox" class="bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-3 transition-all">
+                <div id="uploadDefaultInfo" class="flex items-start gap-2.5 text-xs text-zinc-700">
+                    <i class="fa-solid fa-circle-info text-zinc-900 text-sm mt-0.5 shrink-0"></i>
+                    <div>
+                        <p class="font-bold text-zinc-950">Menggunakan 3 Data Contoh Bawaan</p>
+                        <p class="text-[11px] text-zinc-500 mt-0.5 leading-relaxed">
+                            Unggah file Excel Aging (<b>.xlsx</b>, <b>.xls</b>) atau <b>.csv</b> untuk memuat daftar konsumen & petugas.
+                        </p>
+                    </div>
+                </div>
+
+                <div id="uploadSuccessInfo" class="hidden space-y-2.5">
+                    <div class="flex items-start gap-2.5">
+                        <div class="w-8 h-8 rounded-full bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-check text-xs"></i>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between gap-2 flex-wrap">
+                                <span class="font-bold text-xs text-zinc-950">Data Aging Aktif</span>
+                                <span id="agingFileBadge" class="px-2 py-0.5 rounded-full bg-zinc-200/80 text-zinc-800 font-semibold text-[10px] truncate max-w-[180px]">File Excel</span>
+                            </div>
+                            <p id="agingSummaryText" class="text-xs text-zinc-600 mt-0.5 leading-relaxed"></p>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="bg-white border border-zinc-200/90 rounded-xl px-2.5 py-2 text-center">
+                            <span class="block text-[10px] text-zinc-400 font-semibold">Total Baris</span>
+                            <span id="agingStatTotal" class="text-sm font-extrabold text-zinc-950">0</span>
+                        </div>
+                        <div class="bg-white border border-zinc-200/90 rounded-xl px-2.5 py-2 text-center">
+                            <span class="block text-[10px] text-zinc-400 font-semibold">ARHO</span>
+                            <span id="agingStatArho" class="text-sm font-extrabold text-zinc-950">0</span>
+                        </div>
+                        <div class="bg-white border border-zinc-200/90 rounded-xl px-2.5 py-2 text-center">
+                            <span class="block text-[10px] text-zinc-400 font-semibold">ARRO / DC</span>
+                            <span id="agingStatArro" class="text-sm font-extrabold text-zinc-950">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <label for="directExcelInput" class="cursor-pointer w-full py-2.5 px-4 rounded-full bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white font-bold text-xs flex items-center justify-center gap-2 transition select-none">
+                    <i class="fa-solid fa-arrow-up-from-bracket text-xs"></i>
+                    <span id="mainUploadBtnLabel">Upload File Excel (.xlsx / .xls / .csv)</span>
+                </label>
+
+                <div class="flex items-center justify-between gap-2 text-[11px] text-zinc-500 pt-0.5">
+                    <span class="flex items-center gap-1.5">
+                        <i class="fa-solid fa-shield-halved text-zinc-700"></i>
+                        <span>100% offline di HP Anda</span>
+                    </span>
+                    <div id="resetDbActionRow" class="hidden">
+                        <button type="button" onclick="clearDatabaseOnly()" class="font-bold text-rose-600 hover:underline">
+                            Hapus Data
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: FILTER PETUGAS & PENCARIAN KONSUMEN (FULL) -->
+        <section class="py-4 relative z-30 space-y-3">
+            <div class="flex items-center gap-2.5">
+                <div class="w-8 h-8 rounded-full bg-zinc-100 border border-zinc-200 text-zinc-900 flex items-center justify-center shrink-0 text-xs">
+                    <i class="fa-solid fa-magnifying-glass"></i>
+                </div>
+                <div>
+                    <h3 class="font-bold text-sm text-zinc-950 leading-tight">Cari Konsumen</h3>
+                    <p class="text-[11px] text-zinc-500">Filter ARHO, ARRO, atau ketik nama/nopol</p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+                <div>
+                    <label for="selectArho" class="block text-[11px] font-semibold text-zinc-500 mb-1">ARHO</label>
+                    <select id="selectArho" onchange="onArhoChange()" class="w-full bg-zinc-100/80 border border-zinc-200 text-zinc-900 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:bg-white focus:border-zinc-950"></select>
+                </div>
+                <div>
+                    <label for="selectArro" class="block text-[11px] font-semibold text-zinc-500 mb-1">ARRO</label>
+                    <select id="selectArro" onchange="onArroChange()" class="w-full bg-zinc-100/80 border border-zinc-200 text-zinc-900 text-xs font-semibold rounded-xl px-3 py-2.5 focus:outline-none focus:bg-white focus:border-zinc-950"></select>
+                </div>
+            </div>
+
+            <div class="relative">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass text-zinc-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input type="text" id="customerSearchInput" autocomplete="off" oninput="onCustomerSearch()" onfocus="onCustomerSearch()"
+                        placeholder="Ketik No Kontrak, Nopol, atau Nama..."
+                        class="w-full bg-zinc-100/80 border border-zinc-200 text-zinc-950 text-sm font-semibold rounded-full pl-9 pr-9 py-2.5 placeholder-zinc-400 focus:outline-none focus:bg-white focus:border-zinc-950">
+                    <button type="button" id="clearSearchBtn" onclick="clearCustomerSearch()" class="hidden text-zinc-400 hover:text-zinc-800 absolute right-3.5 top-1/2 -translate-y-1/2 p-1">
+                        <i class="fa-solid fa-circle-xmark text-sm"></i>
+                    </button>
+                </div>
+                <div id="customerDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-zinc-200 rounded-2xl shadow-xl max-h-72 overflow-y-auto custom-scroll z-50 divide-y divide-zinc-100"></div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: DETAIL KONSUMEN TERPILIH (FULL) -->
+        <section id="selectedCustomerCard" class="hidden py-4 space-y-3">
+            <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                        <span id="cardNopol" class="px-2.5 py-0.5 rounded-full bg-zinc-950 text-white font-bold text-[11px] tracking-wide">-</span>
+                        <span id="cardAgreement" class="text-xs text-zinc-500 font-medium">Kontrak: -</span>
+                    </div>
+                    <h3 id="cardCustName" class="font-extrabold text-base text-zinc-950 mt-1 leading-snug">-</h3>
+                </div>
+                <a id="cardCallBtn" href="#" class="shrink-0 w-9 h-9 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-900 flex items-center justify-center transition" title="Hubungi Konsumen">
+                    <i class="fa-solid fa-phone text-xs"></i>
+                </a>
+            </div>
+
+            <div class="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-3.5 grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs">
+                <div>
+                    <span class="text-[11px] text-zinc-400 block">Unit Kendaraan</span>
+                    <span id="cardUnit" class="font-bold text-zinc-900">-</span>
+                </div>
+                <div>
+                    <span class="text-[11px] text-zinc-400 block">No. Handphone</span>
+                    <span id="cardNoHp" class="font-bold text-zinc-900">-</span>
+                </div>
+                <div>
+                    <span class="text-[11px] text-zinc-400 block">Angsuran / Bulan</span>
+                    <span id="cardNilAng" class="font-bold text-zinc-900">-</span>
+                </div>
+                <div>
+                    <span class="text-[11px] text-zinc-400 block">Bayar Terakhir</span>
+                    <span id="cardDateByr" class="font-bold text-zinc-900">-</span>
+                </div>
+                <div class="col-span-2 pt-1 border-t border-zinc-200/70">
+                    <span class="text-[11px] text-zinc-400 block">Alamat Terdaftar</span>
+                    <span id="cardAlamat" class="font-medium text-zinc-800 leading-snug block mt-0.5">-</span>
+                </div>
+            </div>
+
+            <a href="kamera.html" class="w-full py-3 px-5 rounded-full bg-zinc-950 hover:bg-zinc-800 active:scale-[0.99] text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                <i class="fa-solid fa-camera text-xs"></i>
+                <span>Lanjut Foto & Buat Laporan Visit</span>
+            </a>
+        </section>
+    </main>
+
+    <script src="assets/js/core.js"></script>
+    <script>
+        let customerDatabase = [];
+
+        window.addEventListener('DOMContentLoaded', () => {
+            renderHeaderAndNav('konsumen');
+            loadDatabaseFromStorage();
+            try {
+                const savedCust = JSON.parse(localStorage.getItem(SELECTED_CUST_KEY) || 'null');
+                if (savedCust) renderSelectedCustomerCard(savedCust);
+            } catch (e) {}
+        });
+
+        function getCustomerArhoValue(c) { return String(c.ARHO_FIX || c.ARHO || '').trim().toUpperCase(); }
+        function getCustomerArroValue(c) { return String(c.ARRO || c.DC || c.NAMA_DC || '').trim().toUpperCase(); }
+
+        function loadDatabaseFromStorage() {
+            try {
+                const rawDb = localStorage.getItem(AGING_DB_KEY);
+                const rawMeta = localStorage.getItem(AGING_META_KEY);
+                if (rawDb) {
+                    const parsed = JSON.parse(rawDb);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        customerDatabase = parsed;
+                        const meta = rawMeta ? JSON.parse(rawMeta) : { updatedAt: '-', fileName: 'Database Excel' };
+                        updateDatabaseStatusUI(customerDatabase.length, meta.updatedAt, false, meta.fileName);
+                        populateArhoDropdown();
+                        return;
+                    }
+                }
+            } catch (e) {}
+            customerDatabase = [...SAMPLE_CUSTOMERS];
+            updateDatabaseStatusUI(customerDatabase.length, 'Data Contoh', true, 'Data Contoh');
+            populateArhoDropdown();
+        }
+
+        function updateDatabaseStatusUI(count, updatedAt, isSample, fileName) {
+            document.getElementById('dbCountText').textContent = isSample ? count + ' Contoh' : count.toLocaleString('id-ID') + ' Data';
+            document.getElementById('dbStatusDot').className = isSample ? 'w-2 h-2 rounded-full bg-amber-400' : 'w-2 h-2 rounded-full bg-emerald-500';
+
+            const defaultInfo = document.getElementById('uploadDefaultInfo');
+            const successInfo = document.getElementById('uploadSuccessInfo');
+            const resetRow = document.getElementById('resetDbActionRow');
+            const uploadBox = document.getElementById('uploadAgingBox');
+
+            if (!isSample && count > 0) {
+                uploadBox.className = 'bg-zinc-50 border border-zinc-300 rounded-2xl p-3.5 space-y-3 transition-all';
+                defaultInfo.classList.add('hidden');
+                successInfo.classList.remove('hidden');
+                resetRow.classList.remove('hidden');
+                document.getElementById('agingFileBadge').textContent = fileName || 'Database Excel';
+                document.getElementById('agingSummaryText').innerHTML = 'Terbaca <span class="text-zinc-950 font-bold">' + count.toLocaleString('id-ID') + ' baris</span> per ' + escapeHtml(updatedAt) + '.';
+                document.getElementById('agingStatTotal').textContent = count.toLocaleString('id-ID');
+                document.getElementById('agingStatArho').textContent = new Set(customerDatabase.map(getCustomerArhoValue).filter(Boolean)).size;
+                document.getElementById('agingStatArro').textContent = new Set(customerDatabase.map(getCustomerArroValue).filter(Boolean)).size;
+                document.getElementById('mainUploadBtnLabel').textContent = 'Ganti / Upload Ulang Excel';
+            } else {
+                uploadBox.className = 'bg-zinc-50 border border-zinc-200 rounded-2xl p-3.5 space-y-3 transition-all';
+                defaultInfo.classList.remove('hidden');
+                successInfo.classList.add('hidden');
+                resetRow.classList.add('hidden');
+                document.getElementById('mainUploadBtnLabel').textContent = 'Upload File Excel (.xlsx / .xls / .csv)';
+            }
+        }
+
+      function handleExcelUpload(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            showToast('Membaca file Excel/CSV...', 'info');
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                try {
+                    const workbook = XLSX.read(new Uint8Array(e.target.result), { type: 'array', cellDates: true });
+                    const sheetName = workbook.SheetNames[0];
+                    const sheet = workbook.Sheets[sheetName];
+                    const rawRows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
+                    const mapped = rawRows.map(normalizeExcelRow).filter(r => r.Nama_Cust || r.Agreement || r.No_Polisi);
+                    if (mapped.length === 0) return showToast('Kolom data konsumen tidak ditemukan', 'error');
+
+                    customerDatabase = mapped;
+                    const detectedDateStr = extractAgingDateFromFile(file, workbook, sheetName);
+                    try {
+                        localStorage.setItem(AGING_DB_KEY, JSON.stringify(customerDatabase));
+                        localStorage.setItem(AGING_META_KEY, JSON.stringify({ updatedAt: detectedDateStr, fileName: file.name }));
+                    } catch (err) {}
+
+                    updateDatabaseStatusUI(customerDatabase.length, detectedDateStr, false, file.name);
+                    populateArhoDropdown();
+                    clearCustomerSearch();
+                    showToast('Berhasil memuat ' + customerDatabase.length.toLocaleString('id-ID') + ' data');
+                } catch (err) {
+                    showToast('Gagal membaca file Excel', 'error');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        function extractAgingDateFromFile(file, workbook, sheetName) {
+            const monthNamesId = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agt', 'Sep', 'Okt', 'Nov', 'Des'];
+            const monthMap = {
+                jan: 0, januari: 0, january: 0,
+                feb: 1, februari: 1, february: 1,
+                mar: 2, maret: 2, march: 2,
+                apr: 3, april: 3,
+                mei: 4, may: 4,
+                jun: 5, juni: 5, june: 5,
+                jul: 6, juli: 6, july: 6,
+                agu: 7, agt: 7, agustus: 7, aug: 7, august: 7,
+                sep: 8, sept: 8, september: 8,
+                okt: 9, oktober: 9, oct: 9, october: 9,
+                nov: 10, november: 10,
+                des: 11, desember: 11, dec: 11, december: 11
+            };
+
+            const formatIndoDate = (d, mIdx, y) => {
+                const day = parseInt(d, 10);
+                const year = parseInt(y, 10);
+                if (isNaN(day) || isNaN(mIdx) || isNaN(year) || day < 1 || day > 31 || mIdx < 0 || mIdx > 11 || year < 2020 || year > 2099) return null;
+                return String(day).padStart(2, '0') + ' ' + monthNamesId[mIdx] + ' ' + year;
+            };
+
+            const parseDateFromText = (rawText) => {
+                const text = String(rawText || '').replace(/\.[^.]+$/, ''); // buang ekstensi file (.xlsx / .csv)
+
+                // 1. Pola nama bulan: "2 des 2026", "02-Desember-2026", "2 Dec 2026"
+                const mText = text.match(/(?:^|[^0-9])(\d{1,2})[\s\-_./]*([a-zA-Z]{3,9})[\s\-_.,/]*(20\d{2})(?:[^0-9]|$)/i);
+                if (mText) {
+                    const mIdx = monthMap[mText[2].toLowerCase()];
+                    if (mIdx !== undefined) {
+                        const formatted = formatIndoDate(mText[1], mIdx, mText[3]);
+                        if (formatted) return formatted;
+                    }
+                }
+
+                // 2. Pola YYYY-MM-DD atau YYYY_MM_DD atau YYYY/MM/DD (misal: 2026-12-02)
+                const mIso = text.match(/(?:^|[^0-9])(20\d{2})[\-_./](\d{1,2})[\-_./](\d{1,2})(?:[^0-9]|$)/);
+                if (mIso) {
+                    const formatted = formatIndoDate(mIso[3], parseInt(mIso[2], 10) - 1, mIso[1]);
+                    if (formatted) return formatted;
+                }
+
+                // 3. Pola DD-MM-YYYY atau DD/MM/YYYY atau DD.MM.YYYY (misal: 02-12-2026)
+                const mDmy = text.match(/(?:^|[^0-9])(\d{1,2})[\-_./](\d{1,2})[\-_./](20\d{2})(?:[^0-9]|$)/);
+                if (mDmy) {
+                    const formatted = formatIndoDate(mDmy[1], parseInt(mDmy[2], 10) - 1, mDmy[3]);
+                    if (formatted) return formatted;
+                }
+
+                // 4. Pola 8 digit rapat: YYYYMMDD (20261202) atau DDMMYYYY (18122026)
+                const m8 = text.match(/(?:^|[^0-9])(\d{8})(?:[^0-9]|$)/);
+                if (m8) {
+                    const s = m8[1];
+                    if (s.startsWith('20')) {
+                        const formatted = formatIndoDate(s.slice(6, 8), parseInt(s.slice(4, 6), 10) - 1, s.slice(0, 4));
+                        if (formatted) return formatted;
+                    } else {
+                        const formatted = formatIndoDate(s.slice(0, 2), parseInt(s.slice(2, 4), 10) - 1, s.slice(4, 8));
+                        if (formatted) return formatted;
+                    }
+                }
+
+                return null;
+            };
+
+            // Prioritas 1: Cek nama file
+            const fromFileName = parseDateFromText(file.name);
+            if (fromFileName) return fromFileName;
+
+            // Prioritas 2: Cek nama sheet pertama
+            const fromSheetName = parseDateFromText(sheetName);
+            if (fromSheetName) return fromSheetName;
+
+            // Prioritas 3: Cek metadata properti internal file Excel (ModifiedDate / CreatedDate)
+            if (workbook && workbook.Props) {
+                const propDate = workbook.Props.ModifiedDate || workbook.Props.CreatedDate;
+                if (propDate instanceof Date && !isNaN(propDate.getTime())) {
+                    return propDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                }
+            }
+
+            // Prioritas 4: Cadangan tanggal terakhir file disimpan di HP/PC (file.lastModified)
+            if (file.lastModified) {
+                const modDate = new Date(file.lastModified);
+                if (!isNaN(modDate.getTime())) {
+                    return modDate.toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+                }
+            }
+
+            return '-';
+        }
+
+        function normalizeExcelRow(row) {
+            const lookup = {};
+            for (const k of Object.keys(row)) lookup[k.trim().toLowerCase().replace(/[^a-z0-9]/g, '')] = row[k];
+            const get = (...keys) => {
+                for (const k of keys) {
+                    const c = k.toLowerCase().replace(/[^a-z0-9]/g, '');
+                    if (lookup[c] !== undefined && lookup[c] !== '') return lookup[c];
+                }
+                return '';
+            };
+            return {
+                Agreement: String(get('Agreement', 'NoKontrak', 'Kontrak')).trim(),
+                Nama_Cust: String(get('Nama_Cust', 'NamaCust', 'NamaKonsumen', 'Nama')).trim(),
+                No_Polisi: String(get('No_Polisi', 'NoPolisi', 'Nopol')).trim(),
+                Merk: String(get('Merk', 'Brand')).trim(),
+                TYPE: String(get('TYPE', 'TypeMobil', 'Tipe', 'Unit')).trim(),
+                MODEL: String(get('MODEL', 'Model')).trim(),
+                Thn_Mobil: String(get('Thn_Mobil', 'ThnMobil', 'Tahun')).trim(),
+                Warna: String(get('Warna')).trim(),
+                Over: get('Over', 'OVD'),
+                Ang_Ke: String(get('Ang_Ke', 'AngKe')).trim(),
+                Jml_Ang: String(get('Jml_Ang', 'JmlAng', 'Tenor')).trim(),
+                Nil_Ang: get('Nil_Ang', 'NilAng', 'Angsuran'),
+                Saldo: get('Saldo', 'OS'),
+                Tgl_Due: get('Tgl_Due', 'TglDue', 'DueDate'),
+                DATE_BYR: get('DATE_BYR', 'DateByr'),
+                ARHO_FIX: String(get('ARHO_FIX', 'ARHOFIX', 'ARHO')).trim().toUpperCase(),
+                ARRO: String(get('ARRO', 'DC', 'NAMA_DC')).trim().toUpperCase(),
+                Alamat: String(get('Alamat')).trim(),
+                WILAYAH: String(get('WILAYAH', 'Wilayah')).trim(),
+                Kd_Pos: String(get('Kd_Pos', 'KdPos')).trim(),
+                NO_HANDPHONE: String(get('NO_HANDPHONE', 'NoHandphone', 'NoHP', 'HP')).trim()
+            };
+        }
+
+        function clearDatabaseOnly() {
+            localStorage.removeItem(AGING_DB_KEY);
+            localStorage.removeItem(AGING_META_KEY);
+            localStorage.removeItem(SELECTED_CUST_KEY);
+            customerDatabase = [...SAMPLE_CUSTOMERS];
+            updateDatabaseStatusUI(customerDatabase.length, 'Data Contoh', true, 'Data Contoh');
+            populateArhoDropdown();
+            document.getElementById('selectedCustomerCard').classList.add('hidden');
+            showToast('Data Aging dihapus', 'info');
+        }
+
+        function populateArhoDropdown() {
+            const sel = document.getElementById('selectArho');
+            const list = Array.from(new Set(customerDatabase.map(getCustomerArhoValue).filter(Boolean))).sort();
+            sel.innerHTML = '<option value="">Semua ARHO (' + list.length + ')</option>' + list.map(a => '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>').join('');
+            onArhoChange();
+        }
+
+        function onArhoChange() {
+            const arho = document.getElementById('selectArho').value;
+            const sel = document.getElementById('selectArro');
+            const list = Array.from(new Set(customerDatabase.filter(c => !arho || getCustomerArhoValue(c) === arho).map(getCustomerArroValue).filter(Boolean))).sort();
+            sel.innerHTML = '<option value="">Semua ARRO (' + list.length + ')</option>' + list.map(a => '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>').join('');
+            onArroChange();
+        }
+
+        function onArroChange() {
+            if (document.getElementById('customerSearchInput').value.trim()) onCustomerSearch();
+            else document.getElementById('customerDropdown').classList.add('hidden');
+        }
+
+        function onCustomerSearch() {
+            const q = document.getElementById('customerSearchInput').value.trim().toLowerCase();
+            const dd = document.getElementById('customerDropdown');
+            document.getElementById('clearSearchBtn').classList.toggle('hidden', !q);
+            const arho = document.getElementById('selectArho').value;
+            const arro = document.getElementById('selectArro').value;
+
+            const matches = customerDatabase.filter(c => {
+                if (arho && getCustomerArhoValue(c) !== arho) return false;
+                if (arro && getCustomerArroValue(c) !== arro) return false;
+                if (!q) return true;
+                return String(c.Agreement || '').toLowerCase().includes(q) ||
+                       String(c.No_Polisi || '').toLowerCase().includes(q) ||
+                       String(c.Nama_Cust || '').toLowerCase().includes(q);
+            }).slice(0, 30);
+
+            if (matches.length === 0) {
+                dd.innerHTML = '<div class="p-3.5 text-xs text-zinc-500 text-center">Data tidak ditemukan</div>';
+                dd.classList.remove('hidden');
+                return;
+            }
+
+            window._searchMatches = matches;
+            dd.innerHTML = matches.map((c, idx) => {
+                const ovd = calculateRealtimeOvd(c.Tgl_Due, c.Over);
+                const saldo = formatSaldoRoundedJuta(c.Saldo);
+                const unitTxt = [c.Merk, c.TYPE, c.MODEL].filter(Boolean).join(' ') || '-';
+                return `<div onclick="selectCustomer(${idx})" class="p-3 hover:bg-zinc-50 cursor-pointer flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-bold text-xs text-zinc-950 truncate">${escapeHtml(c.Nama_Cust || '-')}</p>
+                        <p class="text-[11px] text-zinc-500 truncate mt-0.5"><span class="font-bold text-zinc-900">${escapeHtml(c.No_Polisi || '-')}</span> • ${escapeHtml(c.Agreement || '-')} • ${escapeHtml(unitTxt)}</p>
+                    </div>
+                    <div class="text-right shrink-0">
+                        <span class="inline-block px-2 py-0.5 rounded-full bg-rose-50 text-rose-600 font-bold text-[10px]">OVD ${ovd} Hr</span>
+                        <span class="block text-[11px] font-bold text-zinc-700 mt-0.5">${saldo}</span>
+                    </div>
+                </div>`;
+            }).join('');
+            dd.classList.remove('hidden');
+        }
+
+        function clearCustomerSearch() {
+            document.getElementById('customerSearchInput').value = '';
+            document.getElementById('clearSearchBtn').classList.add('hidden');
+            document.getElementById('customerDropdown').classList.add('hidden');
+        }
+
+        function selectCustomer(idx) {
+            const cust = window._searchMatches ? window._searchMatches[idx] : null;
+            if (!cust) return;
+            localStorage.setItem(SELECTED_CUST_KEY, JSON.stringify(cust));
+            document.getElementById('customerDropdown').classList.add('hidden');
+            renderSelectedCustomerCard(cust);
+            showToast(cust.Nama_Cust + ' dipilih');
+        }
+
+        function renderSelectedCustomerCard(cust) {
+            document.getElementById('customerSearchInput').value = cust.Nama_Cust || '';
+            document.getElementById('selectedCustomerCard').classList.remove('hidden');
+            document.getElementById('cardNopol').textContent = cust.No_Polisi || '-';
+            document.getElementById('cardAgreement').textContent = 'Kontrak: ' + (cust.Agreement || '-');
+            document.getElementById('cardCustName').textContent = cust.Nama_Cust || '-';
+            document.getElementById('cardUnit').textContent = [cust.Merk, cust.TYPE, cust.MODEL, cust.Warna, cust.Thn_Mobil].filter(Boolean).join(' • ') || '-';
+            document.getElementById('cardNoHp').textContent = cust.NO_HANDPHONE || '-';
+            document.getElementById('cardNilAng').textContent = formatRupiahSimple(cust.Nil_Ang);
+            document.getElementById('cardDateByr').textContent = formatDisplayDate(cust.DATE_BYR);
+            document.getElementById('cardAlamat').textContent = [cust.Alamat, cust.WILAYAH, cust.Kd_Pos].filter(Boolean).join(', ') || '-';
+            const callBtn = document.getElementById('cardCallBtn');
+            if (cust.NO_HANDPHONE) {
+                callBtn.href = 'tel:' + cust.NO_HANDPHONE.replace(/[^0-9+]/g, '');
+                callBtn.classList.remove('opacity-40', 'pointer-events-none');
+            } else {
+                callBtn.classList.add('opacity-40', 'pointer-events-none');
+            }
+        }
+    </script>
+</body>
+</html>
