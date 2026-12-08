@@ -1026,7 +1026,64 @@
                 tx.oncomplete = () => updateGlobalRecapBadge();
             } catch (e) {}
         }
+        function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const res = String(reader.result || '');
+                    const base64 = res.includes(',') ? res.split(',')[1] : res;
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
+        }
         async function triggerExternalShare(message, file, onAfterAction) {
+            const cap = window.Capacitor;
+            const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+            const CapShare = cap && cap.Plugins ? cap.Plugins.Share : null;
+            const CapFs = cap && cap.Plugins ? cap.Plugins.Filesystem : null;
+
+            if (isNative && CapShare) {
+                try {
+                    if (file && CapFs) {
+                        const base64Data = await blobToBase64(file);
+                        const safeName = (file.name || 'Kunjungan.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+                        await CapFs.writeFile({
+                            path: safeName,
+                            data: base64Data,
+                            directory: 'CACHE'
+                        });
+                        const uriResult = await CapFs.getUri({
+                            path: safeName,
+                            directory: 'CACHE'
+                        });
+
+                        await CapShare.share({
+                            title: 'LANTAK LAH',
+                            text: message,
+                            files: [uriResult.uri],
+                            dialogTitle: 'Bagikan Laporan Kunjungan'
+                        });
+                        if (typeof onAfterAction === 'function') onAfterAction('native-file');
+                        return;
+                    }
+
+                    await CapShare.share({
+                        title: 'LANTAK LAH',
+                        text: message,
+                        dialogTitle: 'Bagikan Laporan Kunjungan'
+                    });
+                    if (typeof onAfterAction === 'function') onAfterAction('native-text');
+                    return;
+                } catch (err) {
+                    const msg = String((err && (err.message || err)) || '').toLowerCase();
+                    if (msg.includes('cancel') || msg.includes('dismiss') || msg.includes('abort')) {
+                        return;
+                    }
+                }
+            }
+
             try {
                 if (navigator.share) {
                     if (file && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
@@ -1035,27 +1092,20 @@
                             text: message,
                             files: [file]
                         });
-                        if (typeof onAfterAction === 'function') onAfterAction('shared');
+                        if (typeof onAfterAction === 'function') onAfterAction('web-file');
                         return;
                     }
                     await navigator.share({
                         title: 'LANTAK LAH',
                         text: message
                     });
-                    if (typeof onAfterAction === 'function') onAfterAction('shared');
+                    if (typeof onAfterAction === 'function') onAfterAction('web-text');
                     return;
                 }
             } catch (e) {
                 if (e && e.name === 'AbortError') return;
             }
 
-            if (file) {
-                const link = document.createElement('a');
-                link.download = file.name || 'Kunjungan.jpg';
-                link.href = URL.createObjectURL(file);
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(link.href), 3000);
-            }
             window.location.href = 'whatsapp://send?text=' + encodeURIComponent(message);
             if (typeof onAfterAction === 'function') onAfterAction('fallback');
         }
