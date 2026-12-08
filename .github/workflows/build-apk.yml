@@ -44,6 +44,17 @@ jobs:
             npx capacitor-assets generate --android --iconBackgroundColor '#09090b' --splashBackgroundColor '#09090b'
           fi
 
+      - name: Inject Native Geocoder Plugin
+        run: |
+          PKG_DIR="android/app/src/main/java/id/my/kitoar/lantaklah"
+          mkdir -p "$PKG_DIR"
+          if [ -f "android-native/NativeGeocoderPlugin.java" ]; then
+            cp "android-native/NativeGeocoderPlugin.java" "$PKG_DIR/NativeGeocoderPlugin.java"
+          fi
+          if [ -f "android-native/MainActivity.java" ]; then
+            cp "android-native/MainActivity.java" "$PKG_DIR/MainActivity.java"
+          fi
+
       - name: Build Debug APK
         run: |
           cd android
