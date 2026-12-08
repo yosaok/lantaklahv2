@@ -1,97 +1,65 @@
-<!DOCTYPE html>
-<html lang="id">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Rekap Kunjungan - LANTAKLAH</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="assets/css/app.css">
-    <script>tailwind.config = { theme: { extend: { fontFamily: { sans: ['"Inter"', '"Plus Jakarta Sans"', 'sans-serif'] } } } }</script>
-    <style>
-        .fa-calendar-days::before { content: "📅"; font-family: sans-serif; }
-        .fa-trash-can::before { content: "🗑️"; font-family: sans-serif; }
-        .fa-inbox::before { content: "📥"; font-family: sans-serif; }
-        .fa-share-nodes::before { content: "🔗"; font-family: sans-serif; }
-        .fa-copy::before { content: "📋"; font-family: sans-serif; }
-        .fa-location-crosshairs::before { content: "🎯"; font-family: sans-serif; }
-        .fa-eye::before { content: "👁️"; font-family: sans-serif; }
-        .fa-xmark::before { content: "✕"; font-family: sans-serif; }
-    </style>
-</head>
-<body class="min-h-screen flex flex-col justify-between antialiased bg-white text-zinc-950">
-
-    <main class="flex-1 max-w-xl w-full mx-auto px-4 pt-3 pb-10 space-y-4">
-        <!-- Ringkasan & Filter -->
-        <div class="flex items-center justify-between gap-2">
-            <div>
-                <h2 class="text-base font-extrabold text-zinc-950">Rekap Kunjungan</h2>
-                <p id="recapSummaryText" class="text-xs text-zinc-500">Memuat riwayat...</p>
-            </div>
-            <div class="flex items-center gap-1.5">
-                <input type="date" id="recapDateFilter" onchange="loadRecapList()"
-                    class="bg-zinc-100 border border-zinc-200 rounded-xl px-2.5 py-1.5 text-xs font-bold text-zinc-900 focus:outline-none">
-                <button type="button" onclick="clearCurrentDateRecap()" class="px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold transition" title="Hapus rekap tanggal ini">
-                    <i class="fa-regular fa-trash-can"></i>
-                </button>
-            </div>
-        </div>
-
-        <!-- Daftar Rekap Model Kartu -->
-        <div id="recapListContainer" class="space-y-3"></div>
-    </main>
-
-    <!-- Modal Detail Kunjungan Penuh -->
-    <div id="recapDetailModal" class="hidden fixed inset-0 z-50 bg-zinc-950/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4" onclick="closeRecapDetailModal(event)">
-        <div class="bg-white w-full max-w-lg max-h-[90vh] rounded-t-3xl sm:rounded-3xl overflow-hidden flex flex-col shadow-xl" onclick="event.stopPropagation()">
-            <div class="px-4 py-3.5 border-b border-zinc-200 flex items-center justify-between gap-2 shrink-0">
-                <div class="min-w-0">
-                    <h3 id="modalTitle" class="text-sm font-extrabold text-zinc-950 truncate">Detail Kunjungan</h3>
-                    <p id="modalSubtitle" class="text-[11px] text-zinc-500 truncate"></p>
-                </div>
-                <button type="button" onclick="closeRecapDetailModal()" class="w-8 h-8 rounded-full bg-zinc-100 hover:bg-zinc-200 text-zinc-800 flex items-center justify-center shrink-0">
-                    <i class="fa-solid fa-xmark text-xs"></i>
-                </button>
-            </div>
-
-            <div id="modalBody" class="p-4 overflow-y-auto space-y-3.5 text-xs"></div>
-
-            <div id="modalFooter" class="p-3.5 border-t border-zinc-200 bg-zinc-50 flex flex-wrap items-center gap-2 shrink-0"></div>
-        </div>
-    </div>
-
-    <script src="assets/js/core.js"></script>
-    <script>
-        const REKAP_GEO_PRESET_KEY = 'gercep_lur_rekap_geo_preset';
-        window._currentRecapRecords = [];
-
-        window.addEventListener('DOMContentLoaded', () => {
-            renderHeaderAndNav('rekap');
-            document.getElementById('recapDateFilter').value = getTodayKey();
-            loadRecapList();
-        });
-
-        function buildFallbackWaText(item) {
-            return `*Kunjungan Ke ${item.kunjunganKe || '1'}*\n\nNama : ${item.nama || '-'}\nOVD : ${item.ovd || '-'}\nAng Ke : ${item.angKe || '-'}\nSaldo : ${item.saldo || '-'}\nProspek MGU : ${item.prospek || 'Tidak'}\nCustomer : ${item.customer || 'Ada'}\nUnit : ${item.unit || 'Ada'}\nAnsus : ${item.ansus || '-'}`;
-        }
-
-        function dataUrlToFile(dataUrl, filename) {
-            try {
-                if (!dataUrl || !dataUrl.includes(',')) return null;
-                const arr = dataUrl.split(',');
-                const mime = (arr[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
-                const bstr = atob(arr[1]);
-                let n = bstr.length;
-                const u8arr = new Uint8Array(n);
-                while (n--) u8arr[n] = bstr.charCodeAt(n);
-                return new File([u8arr], filename, { type: mime });
-            } catch (e) {
-                return null;
-            }
+function blobToBase64(blob) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onloadend = () => {
+                    const res = String(reader.result || '');
+                    const base64 = res.includes(',') ? res.split(',')[1] : res;
+                    resolve(base64);
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(blob);
+            });
         }
 
         async function triggerExternalShare(message, file, onAfterAction) {
+            const cap = window.Capacitor;
+            const isNative = Boolean(cap && typeof cap.isNativePlatform === 'function' && cap.isNativePlatform());
+            const CapShare = cap && cap.Plugins ? cap.Plugins.Share : null;
+            const CapFs = cap && cap.Plugins ? cap.Plugins.Filesystem : null;
+
+            // 1. Jalur Native Android (Capacitor Share + Filesystem)
+            if (isNative && CapShare) {
+                try {
+                    if (file && CapFs) {
+                        const base64Data = await blobToBase64(file);
+                        const safeName = (file.name || 'Kunjungan.jpg').replace(/[^a-zA-Z0-9._-]/g, '_');
+                        await CapFs.writeFile({
+                            path: safeName,
+                            data: base64Data,
+                            directory: 'CACHE'
+                        });
+                        const uriResult = await CapFs.getUri({
+                            path: safeName,
+                            directory: 'CACHE'
+                        });
+
+                        await CapShare.share({
+                            title: 'LANTAK LAH',
+                            text: message,
+                            files: [uriResult.uri],
+                            dialogTitle: 'Bagikan Laporan Kunjungan'
+                        });
+                        if (typeof onAfterAction === 'function') onAfterAction('native-file');
+                        return;
+                    }
+
+                    await CapShare.share({
+                        title: 'LANTAK LAH',
+                        text: message,
+                        dialogTitle: 'Bagikan Laporan Kunjungan'
+                    });
+                    if (typeof onAfterAction === 'function') onAfterAction('native-text');
+                    return;
+                } catch (err) {
+                    const msg = String((err && (err.message || err)) || '').toLowerCase();
+                    if (msg.includes('cancel') || msg.includes('dismiss') || msg.includes('abort')) {
+                        return;
+                    }
+                    // Lanjut ke fallback Web Share jika native share gagal
+                }
+            }
+
+            // 2. Jalur Web Share API (Browser / WebView pendukung)
             try {
                 if (navigator.share) {
                     if (file && (!navigator.canShare || navigator.canShare({ files: [file] }))) {
@@ -100,221 +68,21 @@
                             text: message,
                             files: [file]
                         });
-                        if (typeof onAfterAction === 'function') onAfterAction('shared');
+                        if (typeof onAfterAction === 'function') onAfterAction('web-file');
                         return;
                     }
                     await navigator.share({
                         title: 'LANTAK LAH',
                         text: message
                     });
-                    if (typeof onAfterAction === 'function') onAfterAction('shared');
+                    if (typeof onAfterAction === 'function') onAfterAction('web-text');
                     return;
                 }
             } catch (e) {
                 if (e && e.name === 'AbortError') return;
             }
 
-            if (file) {
-                const link = document.createElement('a');
-                link.download = file.name || 'Kunjungan.jpg';
-                link.href = URL.createObjectURL(file);
-                link.click();
-                setTimeout(() => URL.revokeObjectURL(link.href), 3000);
-            }
+            // 3. Fallback terakhir bila share sheet tidak tersedia
             window.location.href = 'whatsapp://send?text=' + encodeURIComponent(message);
             if (typeof onAfterAction === 'function') onAfterAction('fallback');
         }
-
-        async function loadRecapList() {
-            const dateKey = document.getElementById('recapDateFilter').value || getTodayKey();
-            const container = document.getElementById('recapListContainer');
-            const summaryEl = document.getElementById('recapSummaryText');
-
-            try {
-                const db = await openRecapDb();
-                const tx = db.transaction(IDB_STORE, 'readonly');
-                const req = tx.objectStore(IDB_STORE).getAll();
-                req.onsuccess = () => {
-                    const all = (req.result || []).filter(r => r.dateKey === dateKey).reverse();
-                    window._currentRecapRecords = all;
-                    summaryEl.textContent = all.length + ' laporan tersimpan pada ' + dateKey;
-
-                    if (!all.length) {
-                        container.innerHTML = `<div class="text-center py-12 text-zinc-400 bg-zinc-50 rounded-2xl border border-zinc-200/80">
-                            <i class="fa-solid fa-inbox text-2xl mb-2 text-zinc-300"></i>
-                            <p class="text-xs font-semibold text-zinc-500">Belum ada kunjungan pada tanggal ini</p>
-                        </div>`;
-                        return;
-                    }
-
-                    container.innerHTML = all.map((item, idx) => {
-                        const geo = item.geoStamp || {};
-                        const locLine = [geo.jalan, geo.kelurahan, geo.kecamatan].filter(Boolean).join(', ');
-                        const hasGeo = Boolean(geo.dateTime || locLine || (typeof geo.lat === 'number' && typeof geo.lng === 'number'));
-
-                        return `<div class="bg-white border border-zinc-200/90 rounded-2xl p-3.5 shadow-2xs space-y-2.5">
-                            <div class="flex items-start gap-3">
-                                ${item.photoDataUrl
-                                    ? `<img src="${item.photoDataUrl}" onclick="openRecapDetailModal(${idx})" class="w-16 h-20 rounded-xl object-cover border border-zinc-200 shrink-0 cursor-pointer">`
-                                    : `<div onclick="openRecapDetailModal(${idx})" class="w-16 h-20 rounded-xl bg-zinc-100 border border-zinc-200 flex items-center justify-center text-[10px] font-bold text-zinc-400 shrink-0 cursor-pointer">NO FOTO</div>`
-                                }
-                                <div class="min-w-0 flex-1 space-y-1">
-                                    <div class="flex items-center justify-between gap-2">
-                                        <span class="text-[11px] font-extrabold text-zinc-950">Kunjungan Ke-${escapeHtml(String(item.kunjunganKe || '1'))} • ${escapeHtml(item.timeStr || '')}</span>
-                                        <span class="text-[11px] font-extrabold text-rose-600 shrink-0">${escapeHtml(item.ovd || '-')}</span>
-                                    </div>
-                                    <p class="text-sm font-extrabold text-zinc-950 truncate">${escapeHtml(item.nama || '-')}</p>
-                                    <p class="text-[11px] text-zinc-500 truncate">Ang: ${escapeHtml(item.angKe || '-')} • Saldo: ${escapeHtml(item.saldo || '-')} • Unit: ${escapeHtml(item.unit || '-')}</p>
-                                    <p class="text-xs text-zinc-700 line-clamp-2 leading-snug">${escapeHtml(item.ansus || '-')}</p>
-                                    ${locLine ? `<p class="text-[10px] text-zinc-400 truncate">📍 ${escapeHtml(locLine)}</p>` : ''}
-                                </div>
-                            </div>
-
-                            <div class="pt-2 border-t border-zinc-100 flex items-center justify-between gap-1.5">
-                                <button type="button" onclick="openRecapDetailModal(${idx})" class="px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-[11px] font-bold flex items-center gap-1 transition">
-                                    <i class="fa-regular fa-eye text-[10px]"></i>
-                                    <span>Detail</span>
-                                </button>
-                                <div class="flex items-center gap-1.5">
-                                    ${hasGeo ? `<button type="button" onclick="useRecapGeoPreset(${idx})" class="px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-[11px] font-bold flex items-center gap-1 transition" title="Gunakan Lokasi & Waktu ini di Kamera">
-                                        <i class="fa-solid fa-location-crosshairs text-[10px]"></i>
-                                        <span>Ambil Lokasi</span>
-                                    </button>` : ''}
-                                    <button type="button" onclick="copyRecapItem(${idx})" class="px-2.5 py-1.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-900 text-[11px] font-bold flex items-center gap-1 transition">
-                                        <i class="fa-regular fa-copy text-[10px]"></i>
-                                        <span>Salin</span>
-                                    </button>
-                                    <button type="button" onclick="reshareRecapItem(${idx})" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold flex items-center gap-1 transition">
-                                        <i class="fa-solid fa-share-nodes text-[10px]"></i>
-                                        <span>Bagikan</span>
-                                    </button>
-                                </div>
-                            </div>
-                        </div>`;
-                    }).join('');
-                };
-            } catch (e) {
-                summaryEl.textContent = 'Gagal memuat rekap';
-            }
-        }
-
-        function openRecapDetailModal(idx) {
-            const item = window._currentRecapRecords ? window._currentRecapRecords[idx] : null;
-            if (!item) return;
-
-            const geo = item.geoStamp || {};
-            const txt = item.waText || buildFallbackWaText(item);
-
-            document.getElementById('modalTitle').textContent = (item.nama || 'Konsumen') + ' (Ke-' + (item.kunjunganKe || '1') + ')';
-            document.getElementById('modalSubtitle').textContent = (item.dateKey || '') + ' • ' + (item.timeStr || '') + ' • OVD: ' + (item.ovd || '-');
-
-            document.getElementById('modalBody').innerHTML = `
-                ${item.photoDataUrl ? `<div class="rounded-2xl overflow-hidden border border-zinc-200 bg-zinc-950">
-                    <img src="${item.photoDataUrl}" class="w-full h-auto block">
-                </div>` : ''}
-
-                <div class="grid grid-cols-2 gap-2 bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3">
-                    <div><span class="text-[10px] text-zinc-400 block">Angsuran Ke</span><span class="font-bold text-zinc-900">${escapeHtml(item.angKe || '-')}</span></div>
-                    <div><span class="text-[10px] text-zinc-400 block">Saldo</span><span class="font-bold text-zinc-900">${escapeHtml(item.saldo || '-')}</span></div>
-                    <div><span class="text-[10px] text-zinc-400 block">Prospek MGU</span><span class="font-bold text-zinc-900">${escapeHtml(item.prospek || '-')}</span></div>
-                    <div><span class="text-[10px] text-zinc-400 block">Customer / Unit</span><span class="font-bold text-zinc-900">${escapeHtml(item.customer || '-')} / ${escapeHtml(item.unit || '-')}</span></div>
-                </div>
-
-                ${(geo.dateTime || geo.jalan || geo.kelurahan || geo.kecamatan) ? `<div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3 space-y-1">
-                    <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">Info Geotag & Waktu</span>
-                    ${geo.dateTime ? `<p class="font-semibold text-zinc-900">🕒 ${escapeHtml(geo.dateTime)}</p>` : ''}
-                    <p class="text-zinc-700">📍 ${escapeHtml([geo.jalan, geo.kelurahan, geo.kecamatan, geo.kota, geo.provinsi].filter(Boolean).join(', ') || '-')}</p>
-                    ${(typeof geo.lat === 'number' && typeof geo.lng === 'number') ? `<p class="font-mono text-[11px] text-zinc-500">${geo.lat.toFixed(6)}, ${geo.lng.toFixed(6)}</p>` : ''}
-                </div>` : ''}
-
-                <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-3 space-y-1.5">
-                    <span class="text-[10px] font-bold text-zinc-500 uppercase tracking-wider block">Teks Laporan WA</span>
-                    <pre class="text-xs font-mono text-zinc-800 whitespace-pre-wrap leading-relaxed">${escapeHtml(txt)}</pre>
-                </div>
-            `;
-
-            document.getElementById('modalFooter').innerHTML = `
-                <button type="button" onclick="useRecapGeoPreset(${idx})" class="px-3 py-2 rounded-xl bg-zinc-200/80 hover:bg-zinc-300 text-zinc-900 text-xs font-bold flex items-center gap-1.5 transition">
-                    <i class="fa-solid fa-location-crosshairs text-xs"></i>
-                    <span>Pakai Lokasi</span>
-                </button>
-                <button type="button" onclick="copyRecapItem(${idx})" class="px-3 py-2 rounded-xl bg-zinc-200/80 hover:bg-zinc-300 text-zinc-900 text-xs font-bold flex items-center gap-1.5 transition">
-                    <i class="fa-regular fa-copy text-xs"></i>
-                    <span>Salin</span>
-                </button>
-                <button type="button" onclick="reshareRecapItem(${idx})" class="flex-1 py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 transition">
-                    <i class="fa-solid fa-share-nodes text-xs"></i>
-                    <span>Bagikan</span>
-                </button>
-            `;
-
-            document.getElementById('recapDetailModal').classList.remove('hidden');
-        }
-
-        function closeRecapDetailModal() {
-            document.getElementById('recapDetailModal').classList.add('hidden');
-        }
-
-        function useRecapGeoPreset(idx) {
-            const item = window._currentRecapRecords ? window._currentRecapRecords[idx] : null;
-            if (!item) return;
-            const geo = item.geoStamp || {};
-            const preset = {
-                nama: item.nama || 'Kunjungan',
-                lat: typeof geo.lat === 'number' ? geo.lat : -2.976074,
-                lng: typeof geo.lng === 'number' ? geo.lng : 104.775431,
-                dateTime: geo.dateTime || '',
-                jalan: geo.jalan || '',
-                kelurahan: geo.kelurahan || '',
-                kecamatan: geo.kecamatan || '',
-                kota: geo.kota || 'Kota Palembang',
-                provinsi: geo.provinsi || 'Sumatera Selatan'
-            };
-            localStorage.setItem(REKAP_GEO_PRESET_KEY, JSON.stringify(preset));
-            window.location.href = 'kamera.html';
-        }
-
-        function copyRecapItem(idx) {
-            const item = window._currentRecapRecords ? window._currentRecapRecords[idx] : null;
-            if (!item) return;
-            copyToClipboard(item.waText || buildFallbackWaText(item));
-            showToast('Teks rekap disalin');
-        }
-
-        async function reshareRecapItem(idx) {
-            const item = window._currentRecapRecords ? window._currentRecapRecords[idx] : null;
-            if (!item) return;
-            const txt = item.waText || buildFallbackWaText(item);
-            copyToClipboard(txt);
-            const fname = 'Kunjungan_' + (item.kunjunganKe || '1') + '_' + String(item.nama || 'Konsumen').replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 25) + '.jpg';
-            const file = item.photoDataUrl ? dataUrlToFile(item.photoDataUrl, fname) : null;
-            await triggerExternalShare(txt, file, (mode) => {
-                if (mode === 'fallback') {
-                    showToast('Foto disiapkan & membuka WhatsApp', 'info');
-                }
-            });
-        }
-
-        async function clearCurrentDateRecap() {
-            const dateKey = document.getElementById('recapDateFilter').value || getTodayKey();
-            if (!confirm('Hapus semua rekap kunjungan tanggal ' + dateKey + '?')) return;
-            try {
-                const db = await openRecapDb();
-                const tx = db.transaction(IDB_STORE, 'readwrite');
-                const store = tx.objectStore(IDB_STORE);
-                const req = store.getAll();
-                req.onsuccess = () => {
-                    (req.result || []).forEach(r => {
-                        if (r.dateKey === dateKey && r.id !== undefined) store.delete(r.id);
-                    });
-                };
-                tx.oncomplete = () => {
-                    updateGlobalRecapBadge();
-                    loadRecapList();
-                    showToast('Rekap tanggal ' + dateKey + ' dihapus');
-                };
-            } catch (e) {}
-        }
-    </script>
-</body>
-</html>
