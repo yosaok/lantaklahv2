@@ -1,0 +1,8 @@
+{
+  "appId": "id.my.kitoar.lantaklah",
+  "appName": "LANTAK LAH",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  }
+}
