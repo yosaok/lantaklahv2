@@ -41,13 +41,11 @@ jobs:
 
           if [ -n "$ICON_SRC" ]; then
             mkdir -p resources
-            python3 - <<'EOF'
-            import os
+            python3 - <<EOF
             from PIL import Image
 
-            src = os.environ["ICON_SRC"]
             bg = Image.new("RGBA", (1024, 1024), "#09090b")
-            fg = Image.open(src).convert("RGBA")
+            fg = Image.open("$ICON_SRC").convert("RGBA")
             fg.thumbnail((600, 600), Image.Resampling.LANCZOS)
             x = (1024 - fg.width) // 2
             y = (1024 - fg.height) // 2
@@ -55,8 +53,6 @@ jobs:
             bg.convert("RGB").save("resources/icon.png", "PNG")
             EOF
           fi
-        env:
-          ICON_SRC: ""
 
       - name: Setup Capacitor Android & Generate Icons
         run: |
