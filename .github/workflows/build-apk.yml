@@ -29,20 +29,11 @@ jobs:
           npm install
           npm run build
 
-      - name: Prepare App Icon & Splash
+      - name: Prepare Safe App Icon & Splash
         run: |
-          ICON_SRC=""
-          for candidate in "assets/logo.png" "assets/img/logo.png"; do
-            if [ -f "$candidate" ]; then
-              ICON_SRC="$candidate"
-              break
-            fi
-          done
-
-          if [ -n "$ICON_SRC" ]; then
+          if [ -f "assets/img/logo.png" ]; then
             mkdir -p resources
-            cp "$ICON_SRC" resources/icon.png
-            cp "$ICON_SRC" resources/splash.png
+            node -e "const sharp = require('sharp'); (async () => { const fg = await sharp('assets/img/logo.png').resize(620, 620, { fit: 'inside' }).png().toBuffer(); await sharp({ create: { width: 1024, height: 1024, channels: 4, background: '#09090b' } }).composite([{ input: fg, gravity: 'center' }]).png().toFile('resources/icon.png'); await sharp('assets/img/logo.png').resize(1024, 1024, { fit: 'contain', background: '#09090b' }).png().toFile('resources/splash.png'); })();"
           fi
 
       - name: Setup Capacitor Android & Generate Icons
