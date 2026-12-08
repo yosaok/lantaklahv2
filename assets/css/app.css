@@ -1,0 +1,96 @@
+html, body {
+    max-width: 100%;
+    overflow-x: hidden;
+    overscroll-behavior-x: none;
+    touch-action: pan-y;
+}
+
+body {
+    background-color: #ffffff;
+    color: #0f172a;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: 76px;
+}
+
+.custom-scroll::-webkit-scrollbar { width: 4px; height: 4px; }
+.custom-scroll::-webkit-scrollbar-thumb { background: #d4d4d8; border-radius: 9999px; }
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Garis Utas (Thread Line) Vertikal */
+.thread-item {
+    position: relative;
+}
+.thread-connector {
+    position: absolute;
+    left: 17px;
+    top: 40px;
+    bottom: -12px;
+    width: 1.5px;
+    background-color: #e4e4e7;
+}
+
+/* Slider Editor Bergaya Gelap (Thumb Putih Bulat) */
+input[type="range"].editor-slider {
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    height: 24px;
+    cursor: pointer;
+    touch-action: pan-x;
+}
+input[type="range"].editor-slider::-webkit-slider-runnable-track {
+    height: 3px;
+    border-radius: 999px;
+    background: #525252;
+}
+input[type="range"].editor-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    margin-top: -7.5px;
+    background-color: #ffffff;
+    height: 18px;
+    width: 18px;
+    border-radius: 999px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+    transition: transform 0.1s ease;
+}
+input[type="range"].editor-slider:active::-webkit-slider-thumb {
+    transform: scale(1.18);
+}
+input[type="range"].editor-slider::-moz-range-track {
+    height: 3px;
+    border-radius: 999px;
+    background: #525252;
+}
+input[type="range"].editor-slider::-moz-range-thumb {
+    background-color: #ffffff;
+    height: 18px;
+    width: 18px;
+    border: none;
+    border-radius: 999px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.6);
+}
+
+#interactiveMap {
+    height: 245px;
+    min-height: 245px;
+    width: 100%;
+    z-index: 10;
+    background-color: #f4f4f5;
+}
+
+.custom-pin-icon { background: transparent !important; border: none !important; }
+
+#stampCanvas {
+    touch-action: pan-y;
+    cursor: default;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+textarea {
+    resize: none !important;
+    font-size: 16px !important;
+    line-height: 1.55 !important;
+}
